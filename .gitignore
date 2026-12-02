@@ -1,0 +1,15 @@
+# Files Git should NOT track (personal or auto-generated).
+# In .gitignore a comment must be on its own line.
+
+# your local Python environment (everyone makes their own)
+venv/
+# Python's compiled cache files
+__pycache__/
+*.pyc
+# where Flask keeps the SQLite database file
+instance/
+*.db
+# secret settings (we share .env.example instead)
+.env
+.vscode/
+.pytest_cache/
