@@ -1,0 +1,29 @@
+{# VIEW: the shared layout. Every page "extends" this file and fills in
+   only the {% block %} parts, so the top bar and styling are written once. #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Online Quiz System{% endblock %}</title>
+  {# url_for('static', ...) builds the right link to files in src/app/static/ #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="topbar">Online Quiz System</nav>
+
+  {# Shows one-time messages sent with flash() from a controller #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  {# Pages that need JavaScript (eg. the quiz timer) add it here #}
+  {% block scripts %}{% endblock %}
+</body>
+</html>
