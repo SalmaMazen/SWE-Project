@@ -1,0 +1,111 @@
+
+
+
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'New' }} Question{% endblock %}
+{% block content %}
+<h1>{{ 'Edit' if editing else 'New' }} Question</h1>
+
+<form method="post">
+  <p>
+    <label>Question text *</label><br>
+    <textarea name="question_text" rows="3" cols="60">{{ f.question_text }}</textarea>
+    {% if errors.question_text %}<br><span class="error">{{ errors.question_text }}</span>{% endif %}
+  </p>
+
+  <p>
+    <label>Type *</label>
+    <select name="type" id="type" onchange="showType()">
+      {% for t, label in [('mcq','Multiple choice'),('multi_select','Multi-select'),
+                          ('true_false','True / False'),('matching','Matching')] %}
+        <option value="{{ t }}" {{ 'selected' if f.type == t }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    {% if errors.type %}<span class="error">{{ errors.type }}</span>{% endif %}
+
+    <label>Difficulty *</label>
+    <select name="difficulty">
+      {% for d in ['easy','medium','hard'] %}
+        <option value="{{ d }}" {{ 'selected' if f.difficulty == d }}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    {% if errors.difficulty %}<span class="error">{{ errors.difficulty }}</span>{% endif %}
+  </p>
+
+  <p>
+    <label>Topic *</label>
+    <input name="topic" value="{{ f.topic }}">
+    {% if errors.topic %}<span class="error">{{ errors.topic }}</span>{% endif %}
+  </p>
+
+  {# --- multiple choice / multi-select --- #}
+  <div id="sec-choice">
+    <p>Options (tick the correct one{{ '' }}/ones):</p>
+    {% for i in range(4) %}
+      <p>
+        <input type="checkbox" name="correct" value="{{ i }}"
+               {{ 'checked' if i|string in f.correct }}>
+        <input name="opt{{ i }}" value="{{ f.opts[i] }}" placeholder="Option {{ i + 1 }}">
+      </p>
+    {% endfor %}
+    {% if errors.options %}<span class="error">{{ errors.options }}</span><br>{% endif %}
+  </div>
+
+  {# --- true / false --- #}
+  <div id="sec-tf">
+    <p>Correct value:
+      <label><input type="radio" name="tf" value="true" {{ 'checked' if f.tf == 'true' }}> True</label>
+      <label><input type="radio" name="tf" value="false" {{ 'checked' if f.tf == 'false' }}> False</label>
+    </p>
+  </div>
+
+  {# --- matching --- #}
+  <div id="sec-matching">
+    <p>Pairs (3 to 6): left item → right match</p>
+    {% for i in range(6) %}
+      <p><input name="left{{ i }}" value="{{ f.left[i] }}" placeholder="Left {{ i + 1 }}">
+         →
+         <input name="right{{ i }}" value="{{ f.right[i] }}" placeholder="Right {{ i + 1 }}"></p>
+    {% endfor %}
+    <p>Extra wrong answers on the right (optional, max 2):</p>
+    {% for i in range(2) %}
+      <p><input name="extra{{ i }}" value="{{ f.extra[i] }}" placeholder="Extra wrong answer"></p>
+    {% endfor %}
+    {% if errors.pairs %}<span class="error">{{ errors.pairs }}</span><br>{% endif %}
+  </div>
+
+  {% if errors.correct %}<p class="error">{{ errors.correct }}</p>{% endif %}
+
+  <p>
+    <label>Explanation (optional)</label><br>
+    <textarea name="explanation" rows="2" cols="60">{{ f.explanation }}</textarea>
+  </p>
+
+  <button type="submit">Save question</button>
+  <a href="{{ url_for('questions.question_bank') }}">Cancel</a>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Show only the section that matches the chosen question type
+  function showType() {
+    var t = document.getElementById("type").value;
+    document.getElementById("sec-choice").style.display =
+      (t === "mcq" || t === "multi_select") ? "block" : "none";
+    document.getElementById("sec-tf").style.display = (t === "true_false") ? "block" : "none";
+    document.getElementById("sec-matching").style.display = (t === "matching") ? "block" : "none";
+  }
+  // For multiple choice only one box may be ticked
+  document.querySelectorAll('#sec-choice input[type=checkbox]').forEach(function (box) {
+    box.addEventListener("change", function () {
+      if (document.getElementById("type").value === "mcq" && box.checked) {
+        document.querySelectorAll('#sec-choice input[type=checkbox]').forEach(function (o) {
+          if (o !== box) o.checked = false;
+        });
+      }
+    });
+  });
+  showType();
+</script>
+{% endblock %}
