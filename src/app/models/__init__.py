@@ -12,7 +12,11 @@ Nancy:   question.py -> Question, QuestionOption
 Salma:   attempt.py  -> Attempt, Answer
 """
 
-from app.models.question import Question, QuestionOption
-from app.models.quiz import Quiz, QuizQuestion
 from app.models.users import Admin, Instructor, Student
-from app.models.attempt import Attempt, Answer
+from app.models.question import Question, QuestionOption
+
+# TEMPORARY: Quiz points to the courses table, which doesn't exist until
+# Noureen's course.py is merged. Turn these back on in this order:
+# from app.models.course import Course, Enrollment
+# from app.models.quiz import Quiz, QuizQuestion
+# from app.models.attempt import Attempt, Answer
