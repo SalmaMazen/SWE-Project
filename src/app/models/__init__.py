@@ -11,3 +11,6 @@ Nancy:   question.py -> Question, QuestionOption
          quiz.py     -> Quiz, QuizQuestion
 Salma:   attempt.py  -> Attempt, Answer
 """
+
+from app.models.question import Question, QuestionOption
+from app.models.quiz import Quiz, QuizQuestion
