@@ -1,10 +1,9 @@
-<<<<<<< HEAD
+
 """
 MODEL layer: one file per group of tables.
 
 Each person adds their model file AND imports it here, so that
-db.create_all() in create_app() creates every table. Example:
-    from app.models.attempt import Attempt, Answer
+db.create_all() in create_app() creates every table.
 
 Noureen: users.py    -> Admin, Instructor, Student
          course.py   -> Course, Enrollment
@@ -15,6 +14,5 @@ Salma:   attempt.py  -> Attempt, Answer
 
 from app.models.question import Question, QuestionOption
 from app.models.quiz import Quiz, QuizQuestion
-=======
 from app.models.users import Admin, Instructor, Student
->>>>>>> main
+from app.models.attempt import Attempt, Answer
