@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 """
 MODEL layer: one file per group of tables.
 
@@ -14,3 +15,6 @@ Salma:   attempt.py  -> Attempt, Answer
 
 from app.models.question import Question, QuestionOption
 from app.models.quiz import Quiz, QuizQuestion
+=======
+from app.models.users import Admin, Instructor, Student
+>>>>>>> main
