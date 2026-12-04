@@ -1,3 +1,4 @@
+
 """
 MODEL layer: one file per group of tables.
 
@@ -10,6 +11,7 @@ Nancy:   question.py -> Question, QuestionOption
          quiz.py     -> Quiz, QuizQuestion
 Salma:   attempt.py  -> Attempt, Answer
 """
+
 from app.models.users import Admin, Instructor, Student
 from app.models.question import Question, QuestionOption
 

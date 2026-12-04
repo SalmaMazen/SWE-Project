@@ -1,0 +1,66 @@
+
+
+{% extends "base.html" %}
+{% block title %}New Quiz{% endblock %}
+{% block content %}
+<h1>New Quiz</h1>
+
+<form method="post">
+  <p>
+    <label>Title *</label><br>
+    <input name="title" value="{{ f.title }}" size="50">
+    {% if errors.title %}<br><span class="error">{{ errors.title }}</span>{% endif %}
+  </p>
+
+  <p>
+    <label>Instructions</label><br>
+    <textarea name="instructions" rows="3" cols="60">{{ f.instructions }}</textarea>
+  </p>
+
+  <p>
+    <label>Time limit (minutes) *</label>
+    <input name="time_limit" value="{{ f.time_limit }}" size="5">
+    {% if errors.time_limit %}<span class="error">{{ errors.time_limit }}</span>{% endif %}
+
+    <label>Passing percentage (%)</label>
+    <input name="passing" value="{{ f.passing }}" size="5">
+    {% if errors.passing %}<span class="error">{{ errors.passing }}</span>{% endif %}
+  </p>
+
+  <p>
+    <label>Opens *</label>
+    <input type="datetime-local" name="opening_time" value="{{ f.opening_time }}">
+    {% if errors.opening_time %}<span class="error">{{ errors.opening_time }}</span>{% endif %}
+
+
+    <label>Closes *</label>
+    <input type="datetime-local" name="closing_time" value="{{ f.closing_time }}">
+    {% if errors.closing_time %}<span class="error">{{ errors.closing_time }}</span>{% endif %}
+  </p>
+
+  <p>
+    <label>Show feedback</label>
+    <select name="feedback_timing">
+      <option value="immediate" {{ 'selected' if f.feedback_timing == 'immediate' }}>Right after submission</option>
+      <option value="after_close" {{ 'selected' if f.feedback_timing == 'after_close' }}>After the quiz closes</option>
+    </select>
+
+    <label>Feedback mode</label>
+    <select name="feedback_mode">
+      <option value="score_only" {{ 'selected' if f.feedback_mode == 'score_only' }}>Score only</option>
+      <option value="correct_incorrect" {{ 'selected' if f.feedback_mode == 'correct_incorrect' }}>Score + correct/incorrect</option>
+      <option value="full" {{ 'selected' if f.feedback_mode == 'full' }}>Full feedback</option>
+    </select>
+    {% if errors.feedback_timing %}<span class="error">{{ errors.feedback_timing }}</span>{% endif %}
+    {% if errors.feedback_mode %}<span class="error">{{ errors.feedback_mode }}</span>{% endif %}
+  </p>
+
+  <p>
+    <label><input type="checkbox" name="shuffle_questions" {{ 'checked' if f.shuffle_questions }}> Shuffle question order</label>
+    <label><input type="checkbox" name="shuffle_options" {{ 'checked' if f.shuffle_options }}> Shuffle answer options</label>
+  </p>
+
+  <button type="submit">Save as draft</button>
+  <a href="{{ url_for('quizzes.course_quizzes', course_id=course_id) }}">Cancel</a>
+</form>
+{% endblock %}
