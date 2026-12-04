@@ -10,8 +10,7 @@ def _now():
     return datetime.now(timezone.utc)
 
 
-class PasswordMixin:
-    """Shared password hashing (NFR-02): only the salted hash is stored."""
+class PasswordMixin:  #Shared password hashing (NFR-02): only the salted hash is stored.
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
