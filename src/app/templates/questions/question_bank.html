@@ -1,0 +1,26 @@
+
+
+{% extends "base.html" %}
+{% block title %}Question Bank{% endblock %}
+{% block content %}
+<h1>My Question Bank</h1>
+<p><a href="{{ url_for('questions.create_question') }}">+ Create New Question</a></p>
+
+{% for q in questions %}
+  <div class="card">
+    <strong>{{ q.question_text[:120] }}</strong><br>
+    <small>{{ q.type }} · {{ q.topic }} · {{ q.difficulty }} · {{ q.marks }} mark(s)
+      {% if q.locked %}· 🔒 locked{% endif %}</small><br>
+    {% if not q.locked %}
+      <a href="{{ url_for('questions.edit_question', question_id=q.id) }}">Edit</a>
+      <form method="post" style="display:inline"
+            action="{{ url_for('questions.delete_question', question_id=q.id) }}"
+            onsubmit="return confirm('Delete this question?');">
+        <button type="submit">Delete</button>
+      </form>
+    {% endif %}
+  </div>
+{% else %}
+  <p>No questions yet. Create your first question.</p>
+{% endfor %}
+{% endblock %}
