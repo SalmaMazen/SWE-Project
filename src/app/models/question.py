@@ -31,7 +31,7 @@ class Question(db.Model):
     def calculate_marks(self):
         """1 mark per question, except matching: 1 mark per pair (FR-07)."""
         if self.type == "matching":
-            return len(self.options)
+            return len([o for o in self.options if o.is_correct])
         return 1
 
     def duplicate(self):
