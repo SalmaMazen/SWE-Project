@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Quizzes{% endblock %}
+{% block content %}
+<h1>Quizzes</h1>
+<p><a href="{{ url_for('quizzes.create_quiz', course_id=course_id) }}">+ New Quiz</a></p>
+
+{% for quiz in quizzes %}
+  <div class="card">
+    <a href="{{ url_for('quizzes.quiz_builder', quiz_id=quiz.id) }}"><strong>{{ quiz.title }}</strong></a><br>
+    <small>{{ quiz.status }} · {{ quiz.time_limit_minutes }} min ·
+      {{ quiz.quiz_questions|length }} question(s)</small>
+  </div>
+{% else %}
+  <p>No quizzes yet.</p>
+{% endfor %}
+{% endblock %}

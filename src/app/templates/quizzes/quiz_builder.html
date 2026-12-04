@@ -1,0 +1,21 @@
+
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block content %}
+<h1>{{ quiz.title }} <small>({{ quiz.status }})</small></h1>
+<p>
+  Time limit: {{ quiz.time_limit_minutes }} min ·
+  Opens: {{ quiz.opening_time.strftime('%Y-%m-%d %H:%M') }} ·
+  Closes: {{ quiz.closing_time.strftime('%Y-%m-%d %H:%M') }} ·
+  Pass: {{ quiz.passing_percentage }}%
+</p>
+
+<h2>Questions ({{ quiz.quiz_questions|length }}) · Total marks: {{ quiz.total_marks() }}</h2>
+{% for qq in quiz.quiz_questions %}
+  <div class="card">{{ qq.position }}. {{ qq.question.question_text[:100] }}</div>
+{% else %}
+  <p>No questions yet.</p>
+{% endfor %}
+
+<p><a href="{{ url_for('quizzes.course_quizzes', course_id=quiz.course_id) }}">Back to quizzes</a></p>
+{% endblock %}
