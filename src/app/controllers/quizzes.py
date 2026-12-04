@@ -1,9 +1,7 @@
-"""
-CONTROLLER: quiz builder and publishing
-Owner: Nancy
-Every route in this file starts with /quizzes
-Its views go in src/app/templates/quizzes/
-"""
+# Quiz is imported inside each route instead of here, because Quiz
+# needs the courses table, which isn't merged yet. Importing it at the top crashes the app on start. 
+# Move it back up here once course.py is in main.
+
 
 from datetime import datetime
 
@@ -11,19 +9,17 @@ from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort)
 
 from app.extensions import db
-from app.models.quiz import Quiz
 
 quizzes_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
 
-# TODO: add @role_required("instructor") on every route, and check that the
+# add @role_required("instructor") on every route, and check that the
 # course belongs to current_user once Noureen merges login and courses.
 
-DT_FORMAT = "%Y-%m-%dT%H:%M"          # format of <input type="datetime-local">
+DT_FORMAT = "%Y-%m-%dT%H:%M"          
 FEEDBACK_TIMINGS = ("immediate", "after_close")
 FEEDBACK_MODES = ("score_only", "correct_incorrect", "full")
 
 
-# ---------- form helpers (plain functions, easy to unit test) ----------
 
 def blank_quiz_form():
     return {"title": "", "instructions": "", "time_limit": "60",
@@ -55,7 +51,6 @@ def parse_dt(text):
 
 
 def validate_quiz(f):
-    """Return {field: error message}. Empty dict = valid (FR-10)."""
     errors = {}
     if not f["title"]:
         errors["title"] = "Title is required."
@@ -88,7 +83,6 @@ def validate_quiz(f):
 
 
 def apply_quiz_form(quiz, f):
-    """Copy a validated form dict into a Quiz."""
     quiz.title = f["title"]
     quiz.instructions = f["instructions"] or None
     quiz.time_limit_minutes = int(f["time_limit"])
@@ -101,10 +95,9 @@ def apply_quiz_form(quiz, f):
     quiz.shuffle_options = f["shuffle_options"]
 
 
-# ---------- routes ----------
-
 @quizzes_bp.route("/course/<int:course_id>")
 def course_quizzes(course_id):
+    from app.models.quiz import Quiz
     quizzes = (Quiz.query.filter_by(course_id=course_id)
                .order_by(Quiz.id.desc()).all())
     return render_template("quizzes/quiz_list.html", quizzes=quizzes,
@@ -113,11 +106,12 @@ def course_quizzes(course_id):
 
 @quizzes_bp.route("/course/<int:course_id>/new", methods=["GET", "POST"])
 def create_quiz(course_id):
+    from app.models.quiz import Quiz
     if request.method == "POST":
         f = quiz_form_from_request(request.form)
         errors = validate_quiz(f)
         if not errors:
-            quiz = Quiz(course_id=course_id, status="draft")  # drafts are hidden
+            quiz = Quiz(course_id=course_id, status="draft") 
             apply_quiz_form(quiz, f)
             db.session.add(quiz)
             db.session.commit()
@@ -131,6 +125,7 @@ def create_quiz(course_id):
 
 @quizzes_bp.route("/<int:quiz_id>")
 def quiz_builder(quiz_id):
+    from app.models.quiz import Quiz
     quiz = db.session.get(Quiz, quiz_id)
     if quiz is None:
         abort(404)
