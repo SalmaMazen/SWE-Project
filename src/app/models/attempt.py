@@ -53,8 +53,8 @@ class Attempt(db.Model):
         self.submitted_at = utc_now()
 
     @staticmethod
-    def make_deadline(started_at, time_limit_minutes):
-        return started_at + timedelta(minutes=time_limit_minutes)
+    def make_deadline(started_at, time_limit_minutes, closes_at):
+        return min(started_at + timedelta(minutes=time_limit_minutes), closes_at)
 
     def __repr__(self):
         return f"<Attempt {self.id} student={self.student_id} quiz={self.quiz_id} {self.status}>" # eg. <Attempt 3 student=5 quiz=2 in_progress>
