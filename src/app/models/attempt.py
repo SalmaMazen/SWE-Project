@@ -32,6 +32,9 @@ class Attempt(db.Model):
         "Answer", back_populates="attempt", cascade="all, delete-orphan" #deleting an attempt deletes its answers too (composition)
     )
 
+    quiz = db.relationship("Quiz")        
+    student = db.relationship("Student")  
+
     def remaining_seconds(self):
         left = (self.deadline - utc_now()).total_seconds()
         return max(0, int(left))
@@ -58,6 +61,8 @@ class Attempt(db.Model):
 
     def __repr__(self):
         return f"<Attempt {self.id} student={self.student_id} quiz={self.quiz_id} {self.status}>" # eg. <Attempt 3 student=5 quiz=2 in_progress>
+
+    
 
 
 class Answer(db.Model):
