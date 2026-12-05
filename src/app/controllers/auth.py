@@ -58,8 +58,9 @@ def _email_exists(email):
 def _home_for(user):
     if isinstance(user, Student):
         return url_for("dashboard.show_dashboard")
-
-    return url_for("index")
+    if isinstance(user, Admin):
+        return url_for("admin.list_courses")
+    return url_for("courses.my_courses")
 
 
 # FR-01: Student Registration

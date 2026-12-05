@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="accounts">
+<h2>My Courses</h2>
+
+
+{% if current_user.role == 'student' %}
+
+  <div class="card">
+    <h3>Join a course</h3>
+    <form method="post" action="/courses/join" class="inline-form">
+      <input type="text" name="join_code" placeholder="Enter the join code" required>
+      <button type="submit" class="btn primary">Join</button>
+    </form>
+  </div>
+
+  <div class="card">
+    {% if courses %}
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th><th>Title</th><th>Semester</th><th>Tag</th><th>Instructor</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+        <tr>
+          <td>{{ course.course_code }}</td>
+          <td>{{ course.title }}</td>
+          <td>{{ course.semester }}</td>
+          <td>{{ course.tag or "-" }}</td>
+          <td>{{ course.instructor.name }}</td>
+          <td>
+            <form method="post" action="/courses/{{ course.id }}/drop"
+                  onsubmit="return confirm('Drop {{ course.course_code }}? You will stop seeing its new quizzes, but your past results are kept.');">
+              <button type="submit" class="btn danger">Drop</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="empty">You are not enrolled in any course yet.</p>
+    {% endif %}
+  </div>
+
+{% else %}
+
+  <div class="card">
+    {% if courses %}
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th><th>Title</th><th>Semester</th><th>Tag</th><th>Join code</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+        <tr>
+          <td>{{ course.course_code }}</td>
+          <td>{{ course.title }}</td>
+          <td>{{ course.semester }}</td>
+          <td>{{ course.tag or "-" }}</td>
+          <td><strong>{{ course.join_code }}</strong></td>
+          <td class="actions">
+            <a class="btn light" href="/courses/{{ course.id }}/students">Students</a>
+            <form method="post" action="/courses/{{ course.id }}/regenerate-code"
+                  onsubmit="return confirm('Generate a new join code? The old code will stop working.');">
+              <button type="submit" class="btn light">New code</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="empty">No courses are assigned to you yet.</p>
+    {% endif %}
+  </div>
+
+{% endif %}
+</div>
+{% endblock %}
