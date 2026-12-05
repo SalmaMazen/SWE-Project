@@ -11,7 +11,7 @@ from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort)
 
 from flask_login import current_user
-from app.extensions import db,role_required
+from app.extensions import db, role_required
 from app.models.quiz import Quiz
 
 quizzes_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
@@ -20,8 +20,6 @@ DT_FORMAT = "%Y-%m-%dT%H:%M"          # format of datetime-local
 FEEDBACK_TIMINGS = ("immediate", "after_close")
 FEEDBACK_MODES = ("score_only", "correct_incorrect", "full")
 
-
-# ---------- form helpers (plain functions, easy to unit test) ----------
 
 def blank_quiz_form():
     return {"title": "", "instructions": "", "time_limit": "60",
@@ -57,7 +55,6 @@ def parse_dt(text, tz_offset=0):
 
 
 def validate_quiz(f):
-    """Return {field: error message}. Empty dict = valid (FR-10)."""
     errors = {}
     if not f["title"]:
         errors["title"] = "Title is required."
@@ -92,7 +89,6 @@ def validate_quiz(f):
 
 
 def apply_quiz_form(quiz, f):
-    """Copy a validated form dict into a Quiz."""
     quiz.title = f["title"]
     quiz.instructions = f["instructions"] or None
     quiz.time_limit_minutes = int(f["time_limit"])
@@ -104,8 +100,6 @@ def apply_quiz_form(quiz, f):
     quiz.shuffle_questions = f["shuffle_questions"]
     quiz.shuffle_options = f["shuffle_options"]
 
-
-# ---------- routes ----------
 
 @quizzes_bp.route("/course/<int:course_id>")
 @role_required("instructor")
@@ -123,7 +117,7 @@ def create_quiz(course_id):
         f = quiz_form_from_request(request.form)
         errors = validate_quiz(f)
         if not errors:
-            quiz = Quiz(course_id=course_id, status="draft")  # drafts are hidden
+            quiz = Quiz(course_id=course_id, status="draft") 
             apply_quiz_form(quiz, f)
             db.session.add(quiz)
             db.session.commit()
