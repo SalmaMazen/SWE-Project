@@ -1,21 +1,78 @@
-
 {% extends "base.html" %}
 {% block title %}{{ quiz.title }}{% endblock %}
 {% block content %}
 <h1>{{ quiz.title }} <small>({{ quiz.status }})</small></h1>
 <p>
   Time limit: {{ quiz.time_limit_minutes }} min ·
-  Opens: {{ quiz.opening_time.strftime('%Y-%m-%d %H:%M') }} ·
-  Closes: {{ quiz.closing_time.strftime('%Y-%m-%d %H:%M') }} ·
+  Opens: {{ quiz.opening_time.strftime('%Y-%m-%d %H:%M') }} UTC ·
+  Closes: {{ quiz.closing_time.strftime('%Y-%m-%d %H:%M') }} UTC ·
   Pass: {{ quiz.passing_percentage }}%
+  {% if quiz.status == 'draft' %}
+  <p>
+    <a href="{{ url_for('quizzes.edit_quiz', quiz_id=quiz.id) }}">Edit Settings</a>
+    <form method="post" style="display:inline; margin-left: 10px;"
+          action="{{ url_for('quizzes.publish_quiz', quiz_id=quiz.id) }}"
+          onsubmit="return confirm('Publish this quiz to students?');">
+      <button type="submit">Publish Quiz</button>
+    </form>
+  </p>
+{% endif %}
 </p>
 
 <h2>Questions ({{ quiz.quiz_questions|length }}) · Total marks: {{ quiz.total_marks() }}</h2>
 {% for qq in quiz.quiz_questions %}
-  <div class="card">{{ qq.position }}. {{ qq.question.question_text[:100] }}</div>
+  <div class="card">
+    {{ qq.position }}. {{ qq.question.question_text[:100] }}
+    <small>({{ qq.question.type }}, {{ qq.question.marks }} mark(s))</small>
+    {% if quiz.status == 'draft' %}
+      <form method="post" style="display:inline"
+            action="{{ url_for('quizzes.move_question', quiz_id=quiz.id, qq_id=qq.id, direction='up') }}">
+        <button type="submit">↑</button></form>
+      <form method="post" style="display:inline"
+            action="{{ url_for('quizzes.move_question', quiz_id=quiz.id, qq_id=qq.id, direction='down') }}">
+        <button type="submit">↓</button></form>
+      <form method="post" style="display:inline"
+            action="{{ url_for('quizzes.remove_question', quiz_id=quiz.id, qq_id=qq.id) }}">
+        <button type="submit">Remove</button></form>
+    {% endif %}
+  </div>
 {% else %}
   <p>No questions yet.</p>
 {% endfor %}
+
+{% if quiz.status == 'draft' %}
+<h2>Add questions from your bank</h2>
+<form method="get">
+  <input name="q" value="{{ filters.q }}" placeholder="Search text">
+  <input name="topic" value="{{ filters.topic }}" placeholder="Topic">
+  <select name="type">
+    <option value="">All types</option>
+    {% for t in ['mcq','multi_select','true_false','matching'] %}
+      <option value="{{ t }}" {{ 'selected' if filters.type == t }}>{{ t }}</option>
+    {% endfor %}
+  </select>
+  <select name="difficulty">
+    <option value="">All difficulties</option>
+    {% for d in ['easy','medium','hard'] %}
+      <option value="{{ d }}" {{ 'selected' if filters.difficulty == d }}>{{ d }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+</form>
+
+<form method="post" action="{{ url_for('quizzes.add_questions', quiz_id=quiz.id) }}">
+  {% for x in bank %}
+    <div class="card">
+      <label><input type="checkbox" name="question_id" value="{{ x.id }}">
+        {{ x.question_text[:100] }}
+        <small>({{ x.type }} · {{ x.topic }} · {{ x.difficulty }})</small></label>
+    </div>
+  {% else %}
+    <p>No questions match your search.</p>
+  {% endfor %}
+  {% if bank %}<button type="submit">Add selected</button>{% endif %}
+</form>
+{% endif %}
 
 <p><a href="{{ url_for('quizzes.course_quizzes', course_id=quiz.course_id) }}">Back to quizzes</a></p>
 {% endblock %}

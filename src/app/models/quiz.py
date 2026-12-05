@@ -1,4 +1,5 @@
 from app.extensions import db
+from app.models.question import Question
 
 
 class Quiz(db.Model):
@@ -28,7 +29,12 @@ class Quiz(db.Model):
                                      order_by="QuizQuestion.position")
 
     def total_marks(self):
-        return sum(qq.question.marks for qq in self.quiz_questions)
+        total = 0
+        for qq in self.quiz_questions:
+            q = qq.question or db.session.get(Question, qq.question_id)
+            if q:
+                total += q.marks
+        return total
 
     def can_publish(self):
         """FR-13: at least one question and valid dates."""
