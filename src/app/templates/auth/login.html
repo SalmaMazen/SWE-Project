@@ -1,25 +1,30 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h2>Login</h2>
+<div class="accounts">
+<div class="card narrow">
+  <h2>Login</h2>
 
-{% if error %}
-  <p style="color: #cc0000;">{{ error }}</p>
-{% endif %}
 
-<form method="post">
-  <label for="email">Email</label>
-  <input type="email" id="email" name="email" required>
+  {% if error %}
+    <div class="flash error">{{ error }}</div>
+  {% endif %}
 
-  <label for="password">Password</label>
-  <input type="password" id="password" name="password" required>
+  <form method="post" action="/auth/login">
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" placeholder="name@zewailcity.edu.eg" required>
 
-  <label>
-    <input type="checkbox" name="remember"> Remember me (14 days)
-  </label>
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required>
 
-  <button type="submit">Login</button>
-</form>
+    <label class="checkbox">
+      <input type="checkbox" name="remember"> Remember me (14 days)
+    </label>
 
-<p>New student? <a href="/auth/register">Register</a></p>
+    <button type="submit" class="btn primary full">Login</button>
+  </form>
+
+  <p class="center muted">New student? <a href="/auth/register">Register</a></p>
+</div>
+</div>
 {% endblock %}
