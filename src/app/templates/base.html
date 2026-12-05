@@ -52,7 +52,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  {# Pages that need JavaScript (eg. the quiz timer) add it here #}
+  <script src="{{ url_for('static', filename='js/local_time.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
