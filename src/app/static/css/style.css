@@ -1,7 +1,10 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
-.topbar { background: #2f3b4c; color: #fff; font-weight: bold; padding: 12px 18px; }
-.page { padding: 20px 28px; }
+.topbar { background: #2f3b4c; color: #fff; font-weight: bold; padding: 12px 18px; display: flex; gap: 18px; align-items: center; }
+.topbar a { color: #fff; text-decoration: none; }
+.topbar a:hover { text-decoration: underline; }
+.topbar .brand { margin-right: 8px; }
+.topbar .nav-right { margin-left: auto; font-weight: normal; }.page { padding: 20px 28px; }
 .flash { margin: 12px 28px 0; padding: 10px 14px; border-radius: 6px; background: #eef1f4; }
 .flash.error { background: #f3c6c6; }
 .flash.success { background: #d8ecd8; }
