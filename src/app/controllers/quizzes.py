@@ -5,20 +5,18 @@ Every route in this file starts with /quizzes
 Its views go in src/app/templates/quizzes/
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort)
 
-from app.extensions import db
+from flask_login import current_user
+from app.extensions import db,role_required
 from app.models.quiz import Quiz
 
 quizzes_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
 
-# TODO: add @role_required("instructor") on every route, and check that the
-# course belongs to current_user once Noureen merges login and courses.
-
-DT_FORMAT = "%Y-%m-%dT%H:%M"          # format of <input type="datetime-local">
+DT_FORMAT = "%Y-%m-%dT%H:%M"          # format of datetime-local
 FEEDBACK_TIMINGS = ("immediate", "after_close")
 FEEDBACK_MODES = ("score_only", "correct_incorrect", "full")
 
@@ -29,7 +27,8 @@ def blank_quiz_form():
     return {"title": "", "instructions": "", "time_limit": "60",
             "opening_time": "", "closing_time": "", "passing": "50",
             "feedback_timing": "immediate", "feedback_mode": "score_only",
-            "shuffle_questions": False, "shuffle_options": False}
+            "shuffle_questions": False, "shuffle_options": False,
+            "tz_offset": "0"}
 
 
 def quiz_form_from_request(rf):
@@ -44,12 +43,15 @@ def quiz_form_from_request(rf):
     f["feedback_mode"] = rf.get("feedback_mode", "")
     f["shuffle_questions"] = "shuffle_questions" in rf
     f["shuffle_options"] = "shuffle_options" in rf
+    f["tz_offset"] = rf.get("tz_offset", "0")
     return f
 
 
-def parse_dt(text):
+def parse_dt(text, tz_offset=0):
+    """Parse a datetime-local value and convert it to naive UTC."""
     try:
-        return datetime.strptime(text, DT_FORMAT)
+        local = datetime.strptime(text, DT_FORMAT)
+        return local + timedelta(minutes=int(tz_offset))
     except (ValueError, TypeError):
         return None
 
@@ -72,7 +74,9 @@ def validate_quiz(f):
     except ValueError:
         errors["passing"] = "Passing percentage must be a number."
 
-    opening, closing = parse_dt(f["opening_time"]), parse_dt(f["closing_time"])
+    opening = parse_dt(f["opening_time"], f["tz_offset"])
+    closing = parse_dt(f["closing_time"], f["tz_offset"])
+
     if opening is None:
         errors["opening_time"] = "Opening date and time is required."
     if closing is None:
@@ -92,8 +96,8 @@ def apply_quiz_form(quiz, f):
     quiz.title = f["title"]
     quiz.instructions = f["instructions"] or None
     quiz.time_limit_minutes = int(f["time_limit"])
-    quiz.opening_time = parse_dt(f["opening_time"])
-    quiz.closing_time = parse_dt(f["closing_time"])
+    quiz.opening_time = parse_dt(f["opening_time"], f["tz_offset"])
+    quiz.closing_time = parse_dt(f["closing_time"], f["tz_offset"])
     quiz.passing_percentage = float(f["passing"])
     quiz.feedback_timing = f["feedback_timing"]
     quiz.feedback_mode = f["feedback_mode"]
@@ -104,6 +108,7 @@ def apply_quiz_form(quiz, f):
 # ---------- routes ----------
 
 @quizzes_bp.route("/course/<int:course_id>")
+@role_required("instructor")
 def course_quizzes(course_id):
     quizzes = (Quiz.query.filter_by(course_id=course_id)
                .order_by(Quiz.id.desc()).all())
@@ -112,6 +117,7 @@ def course_quizzes(course_id):
 
 
 @quizzes_bp.route("/course/<int:course_id>/new", methods=["GET", "POST"])
+@role_required("instructor")
 def create_quiz(course_id):
     if request.method == "POST":
         f = quiz_form_from_request(request.form)
@@ -130,6 +136,7 @@ def create_quiz(course_id):
 
 
 @quizzes_bp.route("/<int:quiz_id>")
+@role_required("instructor")
 def quiz_builder(quiz_id):
     quiz = db.session.get(Quiz, quiz_id)
     if quiz is None:

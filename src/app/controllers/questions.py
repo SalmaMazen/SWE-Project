@@ -7,17 +7,12 @@ Its views go in src/app/templates/questions/
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort)
 
-from app.extensions import db
+from flask_login import current_user
+from app.extensions import db, role_required
 from app.models.question import Question, QuestionOption, DIFFICULTIES
 
 
 questions_bp = Blueprint("questions", __name__, url_prefix="/questions")
-
-
-
-# TODO: replace with current_user.id and add @role_required("instructor")
-# on every route once Noureen merges login and roles.
-TEMP_INSTRUCTOR_ID = 1
 
 TYPES = ("mcq", "multi_select", "true_false", "matching")
 MAX_PAIRS, MIN_PAIRS, MAX_EXTRA = 6, 3, 2
@@ -131,7 +126,7 @@ def apply_form(q, f):
 
 def get_own_question(question_id):
     q = db.session.get(Question, question_id)
-    if q is None or q.instructor_id != TEMP_INSTRUCTOR_ID:
+    if q is None or q.instructor_id != current_user.id:
         abort(404)
     return q
 
@@ -139,19 +134,21 @@ def get_own_question(question_id):
 # ---------- routes ----------
 
 @questions_bp.route("/")
+@role_required("instructor")
 def question_bank():
-    questions = (Question.query.filter_by(instructor_id=TEMP_INSTRUCTOR_ID)
+    questions = (Question.query.filter_by(instructor_id=current_user.id)
                  .order_by(Question.id.desc()).all())
     return render_template("questions/question_bank.html", questions=questions)
 
 
 @questions_bp.route("/new", methods=["GET", "POST"])
+@role_required("instructor")
 def create_question():
     if request.method == "POST":
         f = form_from_request(request.form)
         errors = validate(f)
         if not errors:
-            q = Question(instructor_id=TEMP_INSTRUCTOR_ID)
+            q = Question(instructor_id=current_user.id)
             apply_form(q, f)
             db.session.add(q)
             db.session.commit()
@@ -164,6 +161,7 @@ def create_question():
 
 
 @questions_bp.route("/<int:question_id>/edit", methods=["GET", "POST"])
+@role_required("instructor")
 def edit_question(question_id):
     q = get_own_question(question_id)
     if not q.is_editable():
@@ -187,6 +185,7 @@ def edit_question(question_id):
 
 
 @questions_bp.route("/<int:question_id>/delete", methods=["POST"])
+@role_required("instructor")
 def delete_question(question_id):
     q = get_own_question(question_id)
     if not q.is_editable():
