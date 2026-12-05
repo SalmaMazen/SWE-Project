@@ -40,7 +40,7 @@ def start_attempt(quiz_id):
         return redirect(url_for("dashboard.show_dashboard"))
 
     enrolled = Enrollment.query.filter_by(
-        student_id=current_user.id, course_id=quiz.course_id
+        student_id=current_user.id, course_id=quiz.course_id, status="active"
     ).first()
     if enrolled is None:
         abort(403)
