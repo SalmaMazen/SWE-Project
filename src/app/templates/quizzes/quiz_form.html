@@ -58,10 +58,26 @@
     <label><input type="checkbox" name="shuffle_questions" {{ 'checked' if f.shuffle_questions }}> Shuffle question order</label>
     <label><input type="checkbox" name="shuffle_options" {{ 'checked' if f.shuffle_options }}> Shuffle answer options</label>
   </p>
-  <input type="hidden" name="tz_offset" id="tz_offset" value="0">
-<script>
-  document.getElementById("tz_offset").value = new Date().getTimezoneOffset();
-</script>
+  <input type="hidden" name="tz_offset" id="tz_offset" value="0" data-editing="{{ '1' if editing and not errors else '0' }}">
+  <script>
+    const offset = new Date().getTimezoneOffset();
+    const tzInput = document.getElementById("tz_offset");
+    tzInput.value = offset;
+
+    if (tzInput.dataset.editing === "1") {
+      function utcToLocalInput(utcStr) {
+        if (!utcStr) return "";
+        const utcDate = new Date(utcStr + "Z");
+        if (isNaN(utcDate)) return utcStr;
+        const localDate = new Date(utcDate.getTime() - offset * 60000);
+        return localDate.toISOString().slice(0, 16);
+      }
+      const openInput = document.querySelector('input[name="opening_time"]');
+      const closeInput = document.querySelector('input[name="closing_time"]');
+      if (openInput) openInput.value = utcToLocalInput(openInput.value);
+      if (closeInput) closeInput.value = utcToLocalInput(closeInput.value);
+    }
+  </script>
   <button type="submit">{{ 'Save Changes' if editing else 'Save as draft' }}</button>
   <a href="{{ url_for('quizzes.quiz_builder', quiz_id=quiz.id) if editing else url_for('quizzes.course_quizzes', course_id=course_id) }}">Cancel</a>
 </form>
