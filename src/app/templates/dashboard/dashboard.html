@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}My Quizzes{% endblock %}
+
+{% block content %}
+<h1>My Quizzes</h1>
+
+<h2>Open now</h2>
+{% for item in groups.open %}
+  <div class="panel quiz-row">
+    <div>
+      <b>{{ item.quiz.title }}</b> <span class="muted">{{ item.course.course_code }}</span><br>
+      <span class="muted">
+        Time limit: {{ item.quiz.time_limit_minutes }} min ·
+        Closes {{ item.quiz.closing_time.strftime('%d %b %Y, %H:%M') }}
+      </span>
+    </div>
+    {% if item.attempt %}
+      {# Already started -> resume with the real time left (FR-16) #}
+      <a class="btn dark" href="{{ url_for('attempts.show_attempt', attempt_id=item.attempt.id) }}">
+        Resume ({{ item.attempt.remaining_seconds() // 60 }} min left)
+      </a>
+    {% else %}
+      <form method="post" action="{{ url_for('attempts.start_attempt', quiz_id=item.quiz.id) }}"
+            onsubmit="return confirm('You have one attempt and the timer cannot be paused. Start now?');">
+        <button type="submit" class="btn dark">Start</button>
+      </form>
+    {% endif %}
+  </div>
+{% else %}
+  <p class="muted">No open quizzes.</p>
+{% endfor %}
+
+<h2>Upcoming</h2>
+{% for item in groups.upcoming %}
+  <div class="panel quiz-row">
+    <div><b>{{ item.quiz.title }}</b> <span class="muted">{{ item.course.course_code }}</span></div>
+    <span class="muted">Opens {{ item.quiz.opening_time.strftime('%d %b %Y, %H:%M') }}</span>
+  </div>
+{% else %}
+  <p class="muted">No upcoming quizzes.</p>
+{% endfor %}
+
+<h2>Completed</h2>
+{% for item in groups.completed %}
+  <div class="panel quiz-row">
+    <div><b>{{ item.quiz.title }}</b> <span class="muted">{{ item.course.course_code }}</span></div>
+    {% if item.released %}
+      <span>
+        <b>{{ '%g' % item.attempt.percentage }}%</b>
+        <a class="btn" href="{{ url_for('results.show_results', attempt_id=item.attempt.id) }}">View results</a>
+      </span>
+    {% else %}
+      <span class="muted">Results available after {{ item.quiz.closing_time.strftime('%d %b %Y, %H:%M') }}</span>
+    {% endif %}
+  </div>
+{% else %}
+  <p class="muted">No completed quizzes yet.</p>
+{% endfor %}
+
+<h2>Missed</h2>
+{% for item in groups.missed %}
+  <div class="panel quiz-row">
+    <div><b>{{ item.quiz.title }}</b> <span class="muted">{{ item.course.course_code }}</span></div>
+    <span><b>Score: 0</b></span>
+  </div>
+{% else %}
+  <p class="muted">No missed quizzes.</p>
+{% endfor %}
+{% endblock %}
