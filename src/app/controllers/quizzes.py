@@ -4,7 +4,9 @@ Owner: Nancy
 Every route in this file starts with /quizzes
 Its views go in src/app/templates/quizzes/
 """
-
+from app.models.course import Course
+from app.models.question import Question
+from app.models.quiz import Quiz, QuizQuestion
 from datetime import datetime, timedelta
 
 from flask import (Blueprint, render_template, request, redirect,
@@ -12,7 +14,6 @@ from flask import (Blueprint, render_template, request, redirect,
 
 from flask_login import current_user
 from app.extensions import db, role_required
-from app.models.quiz import Quiz
 
 quizzes_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
 
@@ -100,10 +101,48 @@ def apply_quiz_form(quiz, f):
     quiz.shuffle_questions = f["shuffle_questions"]
     quiz.shuffle_options = f["shuffle_options"]
 
+def get_own_course(course_id):
+    """NFR-03: an instructor only sees their own courses."""
+    course = db.session.get(Course, course_id)
+    if course is None or course.instructor_id != current_user.id:
+        abort(404)
+    return course
+
+
+def get_own_quiz(quiz_id):
+    quiz = db.session.get(Quiz, quiz_id)
+    if quiz is None:
+        abort(404)
+    get_own_course(quiz.course_id)
+    return quiz
+
+
+def renumber(quiz):
+    """Keep positions 1..n with no gaps."""
+    for i, qq in enumerate(quiz.quiz_questions, start=1):
+        qq.position = i
+
+def quiz_form_from_quiz(quiz):
+    """Fill form dict from an existing Quiz (for editing draft settings)."""
+    f = blank_quiz_form()
+    f.update(
+        title=quiz.title,
+        instructions=quiz.instructions or "",
+        time_limit=str(quiz.time_limit_minutes),
+        opening_time=quiz.opening_time.strftime(DT_FORMAT),
+        closing_time=quiz.closing_time.strftime(DT_FORMAT),
+        passing=str(quiz.passing_percentage),
+        feedback_timing=quiz.feedback_timing,
+        feedback_mode=quiz.feedback_mode,
+        shuffle_questions=quiz.shuffle_questions,
+        shuffle_options=quiz.shuffle_options,
+    )
+    return f
 
 @quizzes_bp.route("/course/<int:course_id>")
 @role_required("instructor")
 def course_quizzes(course_id):
+    course= get_own_course(course_id)
     quizzes = (Quiz.query.filter_by(course_id=course_id)
                .order_by(Quiz.id.desc()).all())
     return render_template("quizzes/quiz_list.html", quizzes=quizzes,
@@ -113,6 +152,7 @@ def course_quizzes(course_id):
 @quizzes_bp.route("/course/<int:course_id>/new", methods=["GET", "POST"])
 @role_required("instructor")
 def create_quiz(course_id):
+    course = get_own_course(course_id)
     if request.method == "POST":
         f = quiz_form_from_request(request.form)
         errors = validate_quiz(f)
@@ -128,11 +168,126 @@ def create_quiz(course_id):
     return render_template("quizzes/quiz_form.html", f=blank_quiz_form(),
                            errors={}, course_id=course_id)
 
-
 @quizzes_bp.route("/<int:quiz_id>")
 @role_required("instructor")
 def quiz_builder(quiz_id):
-    quiz = db.session.get(Quiz, quiz_id)
-    if quiz is None:
-        abort(404)
-    return render_template("quizzes/quiz_builder.html", quiz=quiz)
+    quiz = get_own_quiz(quiz_id)
+    q = request.args.get("q", "").strip()
+    topic = request.args.get("topic", "").strip()
+    qtype = request.args.get("type", "").strip()
+    difficulty = request.args.get("difficulty", "").strip()
+
+    query = Question.query.filter_by(instructor_id=current_user.id)
+    if q:
+        query = query.filter(Question.question_text.ilike(f"%{q}%"))
+    if topic:
+        query = query.filter(Question.topic.ilike(f"%{topic}%"))
+    if qtype:
+        query = query.filter_by(type=qtype)
+    if difficulty:
+        query = query.filter_by(difficulty=difficulty)
+
+    in_quiz = {qq.question_id for qq in quiz.quiz_questions}
+    bank = [x for x in query.order_by(Question.id.desc()).all()
+            if x.id not in in_quiz]
+    return render_template("quizzes/quiz_builder.html", quiz=quiz, bank=bank,
+                           filters={"q": q, "topic": topic, "type": qtype,
+                                    "difficulty": difficulty})
+
+
+@quizzes_bp.route("/<int:quiz_id>/add", methods=["POST"])
+@role_required("instructor")
+def add_questions(quiz_id):
+    quiz = get_own_quiz(quiz_id)
+    if quiz.status != "draft":
+        flash("Unpublish the quiz before changing its questions.", "error")
+        return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+    existing = {qq.question_id for qq in quiz.quiz_questions}
+    added = 0
+    for raw in request.form.getlist("question_id"):
+        if not raw.isdigit() or int(raw) in existing:
+            continue                      # same question can't be added twice
+        question = db.session.get(Question, int(raw))
+        if question is None or question.instructor_id != current_user.id:
+            continue
+        db.session.add(QuizQuestion(quiz_id=quiz.id, question_id=question.id,
+                                    position=len(quiz.quiz_questions) + added + 1))
+        existing.add(question.id)
+        added += 1
+    db.session.commit()
+    flash(f"{added} question(s) added." if added else "No questions selected.",
+          "success" if added else "error")
+    return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+
+@quizzes_bp.route("/<int:quiz_id>/remove/<int:qq_id>", methods=["POST"])
+@role_required("instructor")
+def remove_question(quiz_id, qq_id):
+    quiz = get_own_quiz(quiz_id)
+    qq = db.session.get(QuizQuestion, qq_id)
+    if qq is not None and qq.quiz_id == quiz.id and quiz.status == "draft":
+        db.session.delete(qq)
+        db.session.flush()
+        db.session.refresh(quiz)
+        renumber(quiz)
+        db.session.commit()
+        flash("Question removed.", "success")
+    return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+
+@quizzes_bp.route("/<int:quiz_id>/move/<int:qq_id>/<direction>", methods=["POST"])
+@role_required("instructor")
+def move_question(quiz_id, qq_id, direction):
+    quiz = get_own_quiz(quiz_id)
+    items = list(quiz.quiz_questions)
+    idx = next((i for i, qq in enumerate(items) if qq.id == qq_id), None)
+    if idx is not None and quiz.status == "draft":
+        j = idx - 1 if direction == "up" else idx + 1
+        if 0 <= j < len(items):
+            items[idx], items[j] = items[j], items[idx]
+            for i, qq in enumerate(items, start=1):
+                qq.position = i
+            db.session.commit()
+    return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+@quizzes_bp.route("/<int:quiz_id>/edit", methods=["GET", "POST"])
+@role_required("instructor")
+def edit_quiz(quiz_id):
+    quiz = get_own_quiz(quiz_id)
+    if quiz.status != "draft":
+        flash("Published quizzes cannot be edited.", "error")
+        return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+    if request.method == "POST":
+        f = quiz_form_from_request(request.form)
+        errors = validate_quiz(f)
+        if not errors:
+            apply_quiz_form(quiz, f)
+            db.session.commit()
+            flash("Quiz settings updated.", "success")
+            return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+        return render_template("quizzes/quiz_form.html", f=f, errors=errors,
+                               course_id=quiz.course_id, editing=True, quiz=quiz)
+
+    return render_template("quizzes/quiz_form.html",
+                           f=quiz_form_from_quiz(quiz), errors={},
+                           course_id=quiz.course_id, editing=True, quiz=quiz)
+
+
+@quizzes_bp.route("/<int:quiz_id>/publish", methods=["POST"])
+@role_required("instructor")
+def publish_quiz(quiz_id):
+    quiz = get_own_quiz(quiz_id)
+    if quiz.status == "published":
+        flash("Quiz is already published.", "info")
+        return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+    if not quiz.can_publish():
+        flash("Cannot publish: quiz must have at least 1 question and closing time after opening time.",
+              "error")
+        return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+    quiz.status = "published"
+    db.session.commit()
+    flash("Quiz published! Students can now see it.", "success")
+    return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
