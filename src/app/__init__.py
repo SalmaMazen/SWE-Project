@@ -48,8 +48,9 @@ def create_app(config_class=Config):
             if current_user.role == "student":
                 return redirect(url_for("dashboard.show_dashboard"))
             if current_user.role == "instructor":
-                return redirect(url_for("questions.question_bank"))
-            # Admin: no admin page yet (Noureen), so they stay on the home page
+                return redirect(url_for("courses.my_courses"))
+            if current_user.role == "admin":
+                return redirect(url_for("admin.list_courses"))
         return render_template("index.html")
     
 

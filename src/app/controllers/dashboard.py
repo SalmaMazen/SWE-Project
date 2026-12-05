@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template
 from flask_login import current_user
-from app.extensions import role_required
+from app.extensions import db, role_required 
 from app.models.attempt import Attempt, utc_now
 from app.models.course import Course
 from app.models.enrollment import Enrollment
@@ -15,19 +15,24 @@ dashboard_bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 def show_dashboard():
     now = utc_now()
 
-    course_ids = [e.course_id for e in
-                  Enrollment.query.filter_by(student_id=current_user.id).all()]
-    courses = {c.id: c for c in
-               Course.query.filter(Course.id.in_(course_ids),
-                                   Course.is_archived.is_(False)).all()}
+    attempts = {a.quiz_id: a for a in
+                Attempt.query.filter_by(student_id=current_user.id).all()}
+
+    active_ids = [e.course_id for e in
+                  Enrollment.query.filter_by(student_id=current_user.id,
+                                             status="active").all()]
 
     quizzes = (Quiz.query
-               .filter(Quiz.course_id.in_(list(courses)), Quiz.status == "published")
+               .filter(Quiz.status == "published",
+                       db.or_(Quiz.course_id.in_(active_ids),    
+                              Quiz.id.in_(list(attempts))))      
                .order_by(Quiz.opening_time)
                .all())
 
-    attempts = {a.quiz_id: a for a in
-                Attempt.query.filter_by(student_id=current_user.id).all()}
+    courses = {c.id: c for c in
+               Course.query.filter(Course.id.in_({q.course_id for q in quizzes}),
+                                   Course.is_archived.is_(False)).all()}
+    quizzes = [q for q in quizzes if q.course_id in courses]
 
     groups = {"upcoming": [], "open": [], "completed": [], "missed": []}
     for quiz in quizzes:

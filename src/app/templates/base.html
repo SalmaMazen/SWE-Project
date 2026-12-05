@@ -16,17 +16,23 @@
         <a href="{{ url_for('dashboard.show_dashboard') }}">
           {% if request.blueprint in ('dashboard', 'attempts', 'results') %}[My Quizzes]{% else %}My Quizzes{% endif %}
         </a>
-        {# Noureen: add when the join/drop course page exists, eg.
-        <a href="{{ url_for('courses.my_courses') }}">My Courses</a> #}
+        <a href="{{ url_for('courses.my_courses') }}">
+          {% if request.blueprint == 'courses' %}[My Courses]{% else %}My Courses{% endif %}
+        </a>
 
       {% elif current_user.role == "instructor" %}
         <a href="{{ url_for('questions.question_bank') }}">
           {% if request.blueprint == 'questions' %}[Question Bank]{% else %}Question Bank{% endif %}
         </a>
-        {# Noureen: add the instructor's courses page here when it exists #}
-
+        <a href="{{ url_for('courses.my_courses') }}">
+          {% if request.blueprint in ('courses', 'quizzes') %}[My Courses]{% else %}My Courses{% endif %}
+        </a>
+        
       {% elif current_user.role == "admin" %}
-        {# Noureen: add the admin's Users and Courses pages here when they exist #}
+        <a href="{{ url_for('admin.list_courses') }}">
+          {% if request.blueprint == 'admin' %}[Courses]{% else %}Courses{% endif %}
+        </a>
+        {# add the admin Users page here when FR-04 exists #}
       {% endif %}
 
       <span class="nav-right">
