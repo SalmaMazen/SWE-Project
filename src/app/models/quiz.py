@@ -1,5 +1,3 @@
-
-"""Quiz models: Quiz and QuizQuestion."""
 from app.extensions import db
 
 
