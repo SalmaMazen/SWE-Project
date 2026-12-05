@@ -19,11 +19,17 @@
     {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
 
     <label for="password">Password</label>
-    <input type="password" id="password" name="password">
+    <div class="password-box">
+      <input type="password" id="password" name="password">
+      <button type="button" class="show-password" data-target="password">Show</button>
+    </div>
     {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
 
     <label for="confirm_password">Confirm Password</label>
-    <input type="password" id="confirm_password" name="confirm_password">
+    <div class="password-box">
+      <input type="password" id="confirm_password" name="confirm_password">
+      <button type="button" class="show-password" data-target="confirm_password">Show</button>
+    </div>
     {% if errors.confirm_password %}<p class="field-error">{{ errors.confirm_password }}</p>{% endif %}
 
     <button type="submit" class="btn primary full" style="margin-top: 16px;">Create Account</button>
@@ -32,4 +38,8 @@
   <p class="center muted">Already have an account? <a href="/auth/login">Log in</a></p>
 </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/show_password.js') }}"></script>
 {% endblock %}
