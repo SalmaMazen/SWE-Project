@@ -1,18 +1,47 @@
-{# VIEW: the shared layout. Every page "extends" this file and fills in
-   only the {% block %} parts, so the top bar and styling are written once. #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Online Quiz System{% endblock %}</title>
-  {# url_for('static', ...) builds the right link to files in src/app/static/ #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <nav class="topbar">Online Quiz System</nav>
+  <nav class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">Online Quiz System</a>
 
-  {# Shows one-time messages sent with flash() from a controller #}
+    {% if current_user.is_authenticated %}
+
+      {% if current_user.role == "student" %}
+        <a href="{{ url_for('dashboard.show_dashboard') }}">
+          {% if request.blueprint in ('dashboard', 'attempts', 'results') %}[My Quizzes]{% else %}My Quizzes{% endif %}
+        </a>
+        {# Noureen: add when the join/drop course page exists, eg.
+        <a href="{{ url_for('courses.my_courses') }}">My Courses</a> #}
+
+      {% elif current_user.role == "instructor" %}
+        <a href="{{ url_for('questions.question_bank') }}">
+          {% if request.blueprint == 'questions' %}[Question Bank]{% else %}Question Bank{% endif %}
+        </a>
+        {# Noureen: add the instructor's courses page here when it exists #}
+
+      {% elif current_user.role == "admin" %}
+        {# Noureen: add the admin's Users and Courses pages here when they exist #}
+      {% endif %}
+
+      <span class="nav-right">
+        {{ current_user.name }} ({{ current_user.role }}) |
+        <a href="{{ url_for('auth.logout') }}">Logout</a>
+      </span>
+
+    {% else %}
+      <span class="nav-right">
+        <a href="{{ url_for('auth.login') }}">Login</a> |
+        <a href="{{ url_for('auth.register') }}">Register</a>
+      </span>
+    {% endif %}
+  </nav>
+
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
       <div class="flash {{ category }}">{{ message }}</div>
