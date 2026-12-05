@@ -56,11 +56,8 @@ def _email_exists(email):
 
 
 def _home_for(user):
-    """
-    Temporary redirect after login.
-
-    Change this later when the dashboard routes are ready.
-    """
+    if isinstance(user, Student):
+        return url_for("dashboard.show_dashboard")
 
     return url_for("index")
 
@@ -70,9 +67,9 @@ def _home_for(user):
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
 
-    # If the user is already logged in, go to home
+    # If the user is already logged in, redirect them
     if current_user.is_authenticated:
-        return redirect(url_for("index"))
+        return redirect(_home_for(current_user))
 
     # Display the registration form
     if request.method == "GET":
