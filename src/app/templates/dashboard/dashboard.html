@@ -11,7 +11,7 @@
       <b>{{ item.quiz.title }}</b> <span class="muted">{{ item.course.course_code }}</span><br>
       <span class="muted">
         Time limit: {{ item.quiz.time_limit_minutes }} min ·
-        Closes {{ item.quiz.closing_time.strftime('%d %b %Y, %H:%M') }}
+        Closes <time class="local-time" datetime="{{ item.quiz.closing_time.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ item.quiz.closing_time.strftime('%d %b %Y, %H:%M') }} UTC</time>
       </span>
     </div>
     {% if item.attempt %}
@@ -34,7 +34,7 @@
 {% for item in groups.upcoming %}
   <div class="panel quiz-row">
     <div><b>{{ item.quiz.title }}</b> <span class="muted">{{ item.course.course_code }}</span></div>
-    <span class="muted">Opens {{ item.quiz.opening_time.strftime('%d %b %Y, %H:%M') }}</span>
+    <span class="muted">Opens <time class="local-time" datetime="{{ item.quiz.opening_time.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ item.quiz.opening_time.strftime('%d %b %Y, %H:%M') }} UTC</time></span>
   </div>
 {% else %}
   <p class="muted">No upcoming quizzes.</p>
@@ -50,8 +50,7 @@
         <a class="btn" href="{{ url_for('results.show_results', attempt_id=item.attempt.id) }}">View results</a>
       </span>
     {% else %}
-      <span class="muted">Results available after {{ item.quiz.closing_time.strftime('%d %b %Y, %H:%M') }}</span>
-    {% endif %}
+      <span class="muted">Results available after <time class="local-time" datetime="{{ item.quiz.closing_time.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ item.quiz.closing_time.strftime('%d %b %Y, %H:%M') }} UTC</time></span>    {% endif %}
   </div>
 {% else %}
   <p class="muted">No completed quizzes yet.</p>
