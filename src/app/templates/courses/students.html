@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="accounts">
+<h2>{{ course.course_code }} - {{ course.title }}</h2>
+<p class="muted">{{ course.semester }} | Join code: <strong>{{ course.join_code }}</strong></p>
+
+
+<div class="card">
+  <h3>Enrolled students</h3>
+  {% if enrollments %}
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th><th>University ID</th><th>Email</th><th>Enrolled on</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for enrollment in enrollments %}
+      <tr>
+        <td>{{ enrollment.student.name }}</td>
+        <td>{{ enrollment.student.university_id }}</td>
+        <td>{{ enrollment.student.email }}</td>
+        <td>{{ enrollment.enrolled_at.strftime("%Y-%m-%d") }}</td>
+        <td>
+          <form method="post"
+                action="/courses/{{ course.id }}/students/{{ enrollment.student.id }}/remove"
+                onsubmit="return confirm('Remove {{ enrollment.student.name }} from this course?');">
+            <button type="submit" class="btn danger">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="empty">No students are enrolled yet.</p>
+  {% endif %}
+</div>
+
+<p><a href="/courses/">&larr; Back to my courses</a></p>
+</div>
+{% endblock %}
