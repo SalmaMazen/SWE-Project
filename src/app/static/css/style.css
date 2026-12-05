@@ -34,3 +34,58 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
 .map-item { height: 34px; border: 1px solid #9aa3ad; border-radius: 5px; background: #fff; font-weight: bold; cursor: pointer; }
 .map-item.answered { background: #3a4556; color: #fff; }
 .map-item.current { outline: 2.5px solid #1f2933; }
+
+/* ===== Accounts & courses pages (Noureen) ===== */
+
+.accounts h2 { margin: 0 0 16px; }
+.accounts h3 { margin: 0 0 12px; }
+.accounts .muted { color: #6b7280; }
+.accounts .center { text-align: center; }
+
+.accounts .card {
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.accounts .card.narrow { max-width: 380px; margin: 40px auto; }
+
+.accounts label { display: block; font-weight: bold; margin: 12px 0 4px; }
+.accounts label.checkbox { font-weight: normal; margin: 14px 0; }
+.accounts input[type="text"],
+.accounts input[type="email"],
+.accounts input[type="password"] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.accounts .inline-form { display: flex; gap: 8px; }
+.accounts .inline-form input { flex: 1; }
+
+.accounts .btn {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid #9ca3af;
+  background: #ffffff;
+  color: #111827;
+  font-weight: bold;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.accounts .btn.primary { background: #2f3b52; border-color: #2f3b52; color: #ffffff; }
+.accounts .btn.danger { background: #f8d7da; border-color: #e08b8b; color: #9b1c1c; }
+.accounts .btn.full { width: 100%; padding: 10px; }
+.accounts .btn:hover { opacity: 0.85; }
+
+.accounts table { width: 100%; border-collapse: collapse; }
+.accounts th, .accounts td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #d1d5db; }
+.accounts th { color: #6b7280; font-size: 12px; }
+.accounts td form { display: inline; }
+.accounts td.actions { display: flex; gap: 6px; align-items: center; }
+.accounts .empty { color: #6b7280; text-align: center; padding: 16px; }
+.accounts .field-error { color: #9b1c1c; font-size: 12px; margin: 4px 0 0; }
