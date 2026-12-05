@@ -1,18 +1,17 @@
-#the model imports are inside each function because Quiz can't be
-#switched on until course.py is merged. Once Quiz and Attempt are switched on in
-#models/__init__.py, move all imports to the top and delete the ones inside functions.
-
 import random
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, abort
 from flask_login import current_user
 from app.extensions import db, role_required
+from app.models.attempt import Attempt, utc_now
+from app.models.enrollment import Enrollment
+from app.models.question import Question
+from app.models.quiz import Quiz, QuizQuestion
+from app.services.grading_service import GradingService
 
 attempts_bp = Blueprint("attempts", __name__, url_prefix="/attempts")
 
 
-
 def get_own_attempt(attempt_id):
-    from app.models.attempt import Attempt
     attempt = db.session.get(Attempt, attempt_id)
     if attempt is None:
         abort(404)
@@ -24,9 +23,6 @@ def get_own_attempt(attempt_id):
 @attempts_bp.route("/start/<int:quiz_id>", methods=["POST"])
 @role_required("student")
 def start_attempt(quiz_id):
-    from app.models.attempt import Attempt, utc_now
-    from app.models.quiz import Quiz, QuizQuestion
-
     quiz = db.session.get(Quiz, quiz_id)
     if quiz is None or quiz.status != "published":
         abort(404)
@@ -43,8 +39,11 @@ def start_attempt(quiz_id):
         flash("This quiz is not open.", "error")
         return redirect(url_for("dashboard.show_dashboard"))
 
-    # when Noureen's Enrollment model is merged: check the student is
-    # enrolled in quiz.course_id with status "active", otherwise abort(403).
+    enrolled = Enrollment.query.filter_by(
+        student_id=current_user.id, course_id=quiz.course_id
+    ).first()
+    if enrolled is None:
+        abort(403)
 
     links = QuizQuestion.query.filter_by(quiz_id=quiz.id).order_by(QuizQuestion.position).all()
     question_ids = [link.question_id for link in links]
@@ -66,9 +65,6 @@ def start_attempt(quiz_id):
 @attempts_bp.route("/<int:attempt_id>")
 @role_required("student")
 def show_attempt(attempt_id):
-    from app.models.question import Question
-    from app.services.grading_service import GradingService
-
     attempt = get_own_attempt(attempt_id)
 
     if attempt.status != "in_progress":
@@ -126,8 +122,6 @@ def autosave_answer(attempt_id):
 @attempts_bp.route("/<int:attempt_id>/submit", methods=["POST"])
 @role_required("student")
 def submit_attempt(attempt_id):
-    from app.services.grading_service import GradingService
-
     attempt = get_own_attempt(attempt_id)
 
     if attempt.status == "in_progress":
