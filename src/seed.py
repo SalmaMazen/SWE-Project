@@ -105,6 +105,36 @@ def seed():
               opens=now + timedelta(days=1), closes=now + timedelta(days=3), minutes=10)
     make_quiz(course, "Quiz 4 (missed)", questions,
               opens=now - timedelta(days=3), closes=now - timedelta(days=1), minutes=10)
+    # --- Nancy's additional questions (brings total to 10 across all 4 types) & 2 quizzes ---
+    q5 = make_question(instructor, "What is the worst-case time complexity of binary search?", "mcq", [
+        ("O(n)", None, False), ("O(log n)", None, True), ("O(n log n)", None, False), ("O(1)", None, False)
+    ], topic="Algorithms")
+    q6 = make_question(instructor, "Which SQL clause filters aggregated groups?", "mcq", [
+        ("WHERE", None, False), ("HAVING", None, True), ("GROUP BY", None, False), ("ORDER BY", None, False)
+    ], topic="Databases")
+    q7 = make_question(instructor, "Which design pattern separates data, UI, and request handling?", "mcq", [
+        ("Singleton", None, False), ("MVC", None, True), ("Observer", None, False), ("Factory", None, False)
+    ], topic="Software Engineering")
+    q8 = make_question(instructor, "Which are valid Python built-in mutable types?", "multi_select", [
+        ("list", None, True), ("tuple", None, False), ("dict", None, True), ("str", None, False)
+    ], topic="Python")
+    q9 = make_question(instructor, "SQLite stores the entire database in a single file.", "true_false", [
+        ("True", None, True), ("False", None, False)
+    ], topic="Databases")
+    q10 = make_question(instructor, "Match each data structure with its access order.", "matching", [
+        ("Stack", "LIFO", True),
+        ("Queue", "FIFO", True),
+        ("Hash Map", "Key-Value O(1) avg", True),
+    ], topic="Algorithms")
+    db.session.flush()
+
+    nancy_questions = [q5, q6, q7, q8, q9, q10]
+    make_quiz(course, "Quiz 5: Algorithms & Python (Published)", nancy_questions,
+              opens=now - timedelta(hours=1), closes=now + timedelta(days=4), minutes=25)
+
+    draft_quiz = make_quiz(course, "Quiz 6: Databases & Design Patterns (Draft)", [mcq, tf, q6, q9, q10],
+                           opens=now + timedelta(days=2), closes=now + timedelta(days=5), minutes=20)
+    draft_quiz.status = "draft"
 
     db.session.commit()
     print("Database seeded. Log in as student1@zewailcity.edu.eg / " + PASSWORD)
