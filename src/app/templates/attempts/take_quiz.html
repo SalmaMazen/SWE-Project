@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }}{% endblock %}
+
+{% block content %}
+<div id="quiz"
+     data-autosave-url="{{ url_for('attempts.autosave_answer', attempt_id=attempt.id) }}"
+     data-remaining="{{ remaining }}">
+
+  <div class="quiz-head">
+    <h1>{{ quiz.title }}</h1>
+    <div>
+      <span id="save-status" class="muted"></span>   
+      <span id="timer" class="timer">Time Left: --:--</span>
+    </div>
+  </div>
+  <div id="time-warning" class="flash error" hidden></div>   
+
+  <div class="quiz-cols">
+
+    <div class="panel question-area">
+      {% for q in questions %}
+      <div class="question" data-question-id="{{ q.id }}" data-type="{{ q.type }}"
+           {% if not loop.first %}hidden{% endif %}>
+
+        <div class="question-top">
+          <h2>Question {{ loop.index }} of {{ questions|length }}</h2>
+          <span class="chip">{{ q.type|replace('_', ' ')|upper }}</span>
+        </div>
+        <p class="question-text">{{ q.question_text }}</p>
+
+        {% set saved_value = saved.get(q.id) %}
+
+        {% if q.type in ('mcq', 'true_false') %}
+          {% for o in options[q.id] %}
+          <label class="option">
+            <input type="radio" name="q{{ q.id }}" value="{{ o.id }}"
+                   {% if saved_value == o.id %}checked{% endif %}>
+            {{ o.option_text }}
+          </label>
+          {% endfor %}
+
+        {% elif q.type == 'multi_select' %}
+          {% for o in options[q.id] %}
+          <label class="option">
+            <input type="checkbox" name="q{{ q.id }}" value="{{ o.id }}"
+                   {% if o.id in (saved_value or []) %}checked{% endif %}>
+            {{ o.option_text }}
+          </label>
+          {% endfor %}
+
+        {% elif q.type == 'matching' %}
+          {% for o in options[q.id] if o.option_text %}
+          <div class="pair">
+            <span>{{ o.option_text }}</span>
+            <select data-left-id="{{ o.id }}">
+              <option value="">Choose...</option>
+              {% for c in options[q.id] if c.match_text %}
+              <option value="{{ c.id }}"
+                      {% if saved_value and saved_value.get(o.id|string) == c.id %}selected{% endif %}>
+                {{ c.match_text }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div class="nav-buttons">
+        <button type="button" id="prev-btn" class="btn">&larr; Previous</button>
+        <button type="button" id="next-btn" class="btn dark">Next &rarr;</button>
+      </div>
+    </div>
+
+    <div class="panel map">
+      <h2>Question Map</h2>
+      <div class="map-grid">
+        {% for q in questions %}
+        <button type="button" class="map-item">{{ loop.index }}</button>
+        {% endfor %}
+      </div>
+      <p><b>Answered: <span id="answered-count">0</span> / {{ questions|length }}</b></p>
+
+      <form id="submit-form" method="post"
+            action="{{ url_for('attempts.submit_attempt', attempt_id=attempt.id) }}">
+        <button type="submit" id="submit-btn" class="btn dark full">Submit Quiz</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/take_quiz.js') }}"></script>
+{% endblock %}
