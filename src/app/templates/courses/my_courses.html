@@ -65,6 +65,7 @@
           <td>{{ course.tag or "-" }}</td>
           <td><strong>{{ course.join_code }}</strong></td>
           <td class="actions">
+            <a class="btn light" href="{{ url_for('quizzes.course_quizzes', course_id=course.id) }}">Quizzes</a>
             <a class="btn light" href="/courses/{{ course.id }}/students">Students</a>
             <form method="post" action="/courses/{{ course.id }}/regenerate-code"
                   onsubmit="return confirm('Generate a new join code? The old code will stop working.');">
