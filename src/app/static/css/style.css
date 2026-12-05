@@ -34,14 +34,10 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
 .map-item { height: 34px; border: 1px solid #9aa3ad; border-radius: 5px; background: #fff; font-weight: bold; cursor: pointer; }
 .map-item.answered { background: #3a4556; color: #fff; }
 .map-item.current { outline: 2.5px solid #1f2933; }
-
-/* ===== Accounts & courses pages (Noureen) ===== */
-
 .accounts h2 { margin: 0 0 16px; }
 .accounts h3 { margin: 0 0 12px; }
 .accounts .muted { color: #6b7280; }
 .accounts .center { text-align: center; }
-
 .accounts .card {
   background: #ffffff;
   border: 1px solid #d1d5db;
@@ -50,7 +46,6 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
   margin-bottom: 16px;
 }
 .accounts .card.narrow { max-width: 380px; margin: 40px auto; }
-
 .accounts label { display: block; font-weight: bold; margin: 12px 0 4px; }
 .accounts label.checkbox { font-weight: normal; margin: 14px 0; }
 .accounts input[type="text"],
@@ -64,7 +59,6 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
 }
 .accounts .inline-form { display: flex; gap: 8px; }
 .accounts .inline-form input { flex: 1; }
-
 .accounts .btn {
   display: inline-block;
   padding: 7px 14px;
@@ -81,7 +75,6 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
 .accounts .btn.danger { background: #f8d7da; border-color: #e08b8b; color: #9b1c1c; }
 .accounts .btn.full { width: 100%; padding: 10px; }
 .accounts .btn:hover { opacity: 0.85; }
-
 .accounts table { width: 100%; border-collapse: collapse; }
 .accounts th, .accounts td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #d1d5db; }
 .accounts th { color: #6b7280; font-size: 12px; }
@@ -89,3 +82,18 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
 .accounts td.actions { display: flex; gap: 6px; align-items: center; }
 .accounts .empty { color: #6b7280; text-align: center; padding: 16px; }
 .accounts .field-error { color: #9b1c1c; font-size: 12px; margin: 4px 0 0; }
+.welcome { max-width: 600px; margin: 60px auto; text-align: center; }
+.welcome .btn { margin: 6px; }
+.password-box { position: relative; }
+.accounts .password-box input { padding-right: 60px; }
+.show-password {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: none;
+  color: #2563eb;
+  cursor: pointer;
+  font-size: 13px;
+}

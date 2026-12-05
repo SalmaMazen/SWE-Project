@@ -8,8 +8,8 @@ create_app() builds the Flask app step by step:
   4. create the database tables
 Tests can call create_app(TestConfig) to get a separate test app.
 """
-from flask import Flask, render_template
-
+from flask import Flask, render_template, redirect, url_for
+from flask_login import current_user
 from config import Config
 from app.extensions import db, login_manager
 
@@ -42,10 +42,16 @@ def create_app(config_class=Config):
                dashboard_bp, attempts_bp, results_bp, stats_bp):  # Salma
         app.register_blueprint(bp)
 
-    # Home page at "/"
     @app.route("/")
     def index():
+        if current_user.is_authenticated:
+            if current_user.role == "student":
+                return redirect(url_for("dashboard.show_dashboard"))
+            if current_user.role == "instructor":
+                return redirect(url_for("questions.question_bank"))
+            # Admin: no admin page yet (Noureen), so they stay on the home page
         return render_template("index.html")
+    
 
     # 4. Create any tables that don't exist yet.
     #    Importing the models package first lets SQLAlchemy see every Model.
