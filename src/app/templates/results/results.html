@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Results: {{ quiz.title }}{% endblock %}
+
+{% block content %}
+<h1>{{ quiz.title }}: Results</h1>
+
+{% if not released %}
+  <div class="panel">
+    <p>Your answers have been submitted.</p>
+    <p><b>Results available after {{ quiz.closing_time.strftime('%d %b %Y, %H:%M') }}.</b></p>
+  </div>
+
+{% else %}
+  <div class="result-cards">
+    <div class="card">
+      <div class="muted">Score</div>
+      <div class="big">{{ '%g' % attempt.score }} / {{ total }}</div>
+    </div>
+    <div class="card">
+      <div class="muted">Percentage</div>
+      <div class="big">{{ '%g' % attempt.percentage }}%</div>
+    </div>
+    <div class="card">
+      <div class="muted">Result</div>
+      <div class="big">{{ "Passed" if attempt.passed else "Failed" }}</div>
+    </div>
+  </div>
+
+  <p class="muted">
+    {% if attempt.status == "auto_submitted" %}
+      Submitted automatically when the time ran out.
+    {% else %}
+      Submitted by you.
+    {% endif %}
+    Passing percentage: {{ '%g' % quiz.passing_percentage }}%.
+  </p>
+{% endif %}
+
+<a class="btn" href="{{ url_for('dashboard.show_dashboard') }}">Back to dashboard</a>
+{% endblock %}
