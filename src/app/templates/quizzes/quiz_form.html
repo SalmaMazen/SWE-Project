@@ -59,6 +59,10 @@
     <label><input type="checkbox" name="shuffle_questions" {{ 'checked' if f.shuffle_questions }}> Shuffle question order</label>
     <label><input type="checkbox" name="shuffle_options" {{ 'checked' if f.shuffle_options }}> Shuffle answer options</label>
   </p>
+  <input type="hidden" name="tz_offset" id="tz_offset" value="0">
+<script>
+  document.getElementById("tz_offset").value = new Date().getTimezoneOffset();
+</script>
 
   <button type="submit">Save as draft</button>
   <a href="{{ url_for('quizzes.course_quizzes', course_id=course_id) }}">Cancel</a>
