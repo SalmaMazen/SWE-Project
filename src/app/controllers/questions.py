@@ -4,6 +4,195 @@ Owner: Nancy
 Every route in this file starts with /questions
 Its views go in src/app/templates/questions/
 """
-from flask import Blueprint
+from flask import (Blueprint, render_template, request, redirect,
+                   url_for, flash, abort)
+
+from app.extensions import db
+from app.models.question import Question, QuestionOption, DIFFICULTIES
+
 
 questions_bp = Blueprint("questions", __name__, url_prefix="/questions")
+
+
+
+# TODO: replace with current_user.id and add @role_required("instructor")
+# on every route once Noureen merges login and roles.
+TEMP_INSTRUCTOR_ID = 1
+
+TYPES = ("mcq", "multi_select", "true_false", "matching")
+MAX_PAIRS, MIN_PAIRS, MAX_EXTRA = 6, 3, 2
+
+
+# ---------- form helpers (plain functions, easy to unit test) ----------
+
+def blank_form():
+    return {"question_text": "", "type": "mcq", "topic": "",
+            "difficulty": "easy", "explanation": "",
+            "opts": [""] * 4, "correct": [], "tf": "",
+            "left": [""] * MAX_PAIRS, "right": [""] * MAX_PAIRS,
+            "extra": [""] * MAX_EXTRA}
+
+
+def form_from_request(rf):
+    """Read the submitted HTML form into a plain dict."""
+    f = blank_form()
+    f["question_text"] = rf.get("question_text", "").strip()
+    f["topic"] = rf.get("topic", "").strip()
+    f["explanation"] = rf.get("explanation", "").strip()
+    f["type"] = rf.get("type", "")
+    f["difficulty"] = rf.get("difficulty", "")
+    f["opts"] = [rf.get(f"opt{i}", "").strip() for i in range(4)]
+    f["correct"] = rf.getlist("correct")
+    f["tf"] = rf.get("tf", "")
+    f["left"] = [rf.get(f"left{i}", "").strip() for i in range(MAX_PAIRS)]
+    f["right"] = [rf.get(f"right{i}", "").strip() for i in range(MAX_PAIRS)]
+    f["extra"] = [rf.get(f"extra{i}", "").strip() for i in range(MAX_EXTRA)]
+    return f
+
+
+def form_from_question(q):
+    """Fill the form dict from a saved question (for editing)."""
+    f = blank_form()
+    f.update(question_text=q.question_text, type=q.type, topic=q.topic,
+             difficulty=q.difficulty, explanation=q.explanation or "")
+    if q.type in ("mcq", "multi_select"):
+        f["opts"] = [o.option_text for o in q.options]
+        f["correct"] = [str(i) for i, o in enumerate(q.options) if o.is_correct]
+    elif q.type == "true_false":
+        f["tf"] = "true" if any(o.option_text == "True" and o.is_correct
+                                for o in q.options) else "false"
+    else:
+        pairs = [o for o in q.options if o.is_correct]
+        extras = [o for o in q.options if not o.is_correct]
+        for i, o in enumerate(pairs):
+            f["left"][i], f["right"][i] = o.option_text, o.match_text
+        for i, o in enumerate(extras):
+            f["extra"][i] = o.match_text
+    return f
+
+
+def validate(f):
+    """Return a dict {field: error message}. Empty dict = valid (FR-07)."""
+    errors = {}
+    if not f["question_text"]:
+        errors["question_text"] = "Question text is required."
+    if not f["topic"]:
+        errors["topic"] = "Topic is required."
+    if f["difficulty"] not in DIFFICULTIES:
+        errors["difficulty"] = "Choose easy, medium or hard."
+    if f["type"] not in TYPES:
+        errors["type"] = "Choose a question type."
+        return errors
+
+    if f["type"] in ("mcq", "multi_select"):
+        if not all(f["opts"]):
+            errors["options"] = "All 4 options are required."
+        valid = [c for c in f["correct"] if c in ("0", "1", "2", "3")]
+        if f["type"] == "mcq" and len(valid) != 1:
+            errors["correct"] = "Choose exactly one correct option."
+        if f["type"] == "multi_select" and len(valid) < 1:
+            errors["correct"] = "Choose at least one correct option."
+    elif f["type"] == "true_false":
+        if f["tf"] not in ("true", "false"):
+            errors["correct"] = "Choose the correct value (True or False)."
+    else:  # matching
+        used = [i for i in range(MAX_PAIRS) if f["left"][i] or f["right"][i]]
+        if any(not (f["left"][i] and f["right"][i]) for i in used):
+            errors["pairs"] = "Every pair needs both a left and a right item."
+        elif not (MIN_PAIRS <= len(used) <= MAX_PAIRS):
+            errors["pairs"] = f"Matching needs {MIN_PAIRS} to {MAX_PAIRS} pairs."
+    return errors
+
+
+def apply_form(q, f):
+    """Copy a validated form dict into a Question (replaces its options)."""
+    q.question_text, q.type, q.topic = f["question_text"], f["type"], f["topic"]
+    q.difficulty, q.explanation = f["difficulty"], f["explanation"] or None
+    q.options.clear()
+    if f["type"] in ("mcq", "multi_select"):
+        for i, text in enumerate(f["opts"]):
+            q.options.append(QuestionOption(option_text=text,
+                                            is_correct=str(i) in f["correct"]))
+    elif f["type"] == "true_false":
+        for text in ("True", "False"):
+            q.options.append(QuestionOption(
+                option_text=text, is_correct=(text.lower() == f["tf"])))
+    else:
+        for l, r in zip(f["left"], f["right"]):
+            if l and r:
+                q.options.append(QuestionOption(option_text=l, match_text=r,
+                                                is_correct=True))
+        for extra in f["extra"]:
+            if extra:   # wrong answer on the right side, no left item
+                q.options.append(QuestionOption(option_text="", match_text=extra,
+                                                is_correct=False))
+    q.marks = q.calculate_marks()
+
+
+def get_own_question(question_id):
+    q = db.session.get(Question, question_id)
+    if q is None or q.instructor_id != TEMP_INSTRUCTOR_ID:
+        abort(404)
+    return q
+
+
+# ---------- routes ----------
+
+@questions_bp.route("/")
+def question_bank():
+    questions = (Question.query.filter_by(instructor_id=TEMP_INSTRUCTOR_ID)
+                 .order_by(Question.id.desc()).all())
+    return render_template("questions/question_bank.html", questions=questions)
+
+
+@questions_bp.route("/new", methods=["GET", "POST"])
+def create_question():
+    if request.method == "POST":
+        f = form_from_request(request.form)
+        errors = validate(f)
+        if not errors:
+            q = Question(instructor_id=TEMP_INSTRUCTOR_ID)
+            apply_form(q, f)
+            db.session.add(q)
+            db.session.commit()
+            flash("Question saved.", "success")
+            return redirect(url_for("questions.question_bank"))
+        return render_template("questions/question_form.html", f=f,
+                               errors=errors, editing=False)
+    return render_template("questions/question_form.html", f=blank_form(),
+                           errors={}, editing=False)
+
+
+@questions_bp.route("/<int:question_id>/edit", methods=["GET", "POST"])
+def edit_question(question_id):
+    q = get_own_question(question_id)
+    if not q.is_editable():
+        # Phase 5 (FR-08): duplicate / correct answer key for locked questions
+        flash("This question is used in a started quiz and can't be edited.",
+              "error")
+        return redirect(url_for("questions.question_bank"))
+    if request.method == "POST":
+        f = form_from_request(request.form)
+        errors = validate(f)
+        if not errors:
+            apply_form(q, f)
+            db.session.commit()
+            flash("Question updated.", "success")
+            return redirect(url_for("questions.question_bank"))
+        return render_template("questions/question_form.html", f=f,
+                               errors=errors, editing=True, q=q)
+    return render_template("questions/question_form.html",
+                           f=form_from_question(q), errors={},
+                           editing=True, q=q)
+
+
+@questions_bp.route("/<int:question_id>/delete", methods=["POST"])
+def delete_question(question_id):
+    q = get_own_question(question_id)
+    if not q.is_editable():
+        flash("This question is locked and can't be deleted.", "error")
+    else:
+        db.session.delete(q)
+        db.session.commit()
+        flash("Question deleted.", "success")
+    return redirect(url_for("questions.question_bank"))
