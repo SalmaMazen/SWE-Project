@@ -1,9 +1,8 @@
 
-
 {% extends "base.html" %}
-{% block title %}New Quiz{% endblock %}
+{% block title %}{{ 'Edit Quiz' if editing else 'New Quiz' }}{% endblock %}
 {% block content %}
-<h1>New Quiz</h1>
+<h1>{{ 'Edit Quiz' if editing else 'New Quiz' }}</h1>
 
 <form method="post">
   <p>
@@ -63,8 +62,7 @@
 <script>
   document.getElementById("tz_offset").value = new Date().getTimezoneOffset();
 </script>
-
-  <button type="submit">Save as draft</button>
-  <a href="{{ url_for('quizzes.course_quizzes', course_id=course_id) }}">Cancel</a>
+  <button type="submit">{{ 'Save Changes' if editing else 'Save as draft' }}</button>
+  <a href="{{ url_for('quizzes.quiz_builder', quiz_id=quiz.id) if editing else url_for('quizzes.course_quizzes', course_id=course_id) }}">Cancel</a>
 </form>
 {% endblock %}
