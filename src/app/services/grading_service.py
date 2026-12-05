@@ -1,12 +1,10 @@
 from app.extensions import db
-
+from app.models.question import Question 
 
 class GradingService:
 
     @staticmethod
     def grade_attempt(attempt):
-        from app.models.question import Question # Nancy's model. Imported here (not at the top) so this file still works, and can be tested, before her model exists.
-
         questions = Question.query.filter(Question.id.in_(attempt.question_order)).all()
         answers = {a.question_id: a for a in attempt.answers}
 

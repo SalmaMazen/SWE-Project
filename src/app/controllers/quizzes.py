@@ -1,13 +1,7 @@
-# Quiz is imported inside each route instead of here, because Quiz
-# needs the courses table, which isn't merged yet. Importing it at the top crashes the app on start. 
-# Move it back up here once course.py is in main.
-
-
+from app.models.quiz import Quiz
 from datetime import datetime
-
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort)
-
 from app.extensions import db
 
 quizzes_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
@@ -97,7 +91,6 @@ def apply_quiz_form(quiz, f):
 
 @quizzes_bp.route("/course/<int:course_id>")
 def course_quizzes(course_id):
-    from app.models.quiz import Quiz
     quizzes = (Quiz.query.filter_by(course_id=course_id)
                .order_by(Quiz.id.desc()).all())
     return render_template("quizzes/quiz_list.html", quizzes=quizzes,
@@ -106,7 +99,6 @@ def course_quizzes(course_id):
 
 @quizzes_bp.route("/course/<int:course_id>/new", methods=["GET", "POST"])
 def create_quiz(course_id):
-    from app.models.quiz import Quiz
     if request.method == "POST":
         f = quiz_form_from_request(request.form)
         errors = validate_quiz(f)
@@ -125,7 +117,6 @@ def create_quiz(course_id):
 
 @quizzes_bp.route("/<int:quiz_id>")
 def quiz_builder(quiz_id):
-    from app.models.quiz import Quiz
     quiz = db.session.get(Quiz, quiz_id)
     if quiz is None:
         abort(404)
