@@ -1,5 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
+<div class="welcome">
   <h1>Online Quiz &amp; Auto-Grading System</h1>
-  <p>The app is running. Each team member's pages will be linked here.</p>
+  <p class="muted">
+    Take timed quizzes with instant, automatic grading.
+    Instructors build question banks, create quizzes and follow their students' results.
+  </p>
+
+  {% if current_user.is_authenticated %}
+    <p>You are logged in as {{ current_user.name }}.</p>
+  {% else %}
+    <a class="btn dark" href="{{ url_for('auth.login') }}">Login</a>
+    <a class="btn" href="{{ url_for('auth.register') }}">Register as a student</a>
+  {% endif %}
+</div>
 {% endblock %}
