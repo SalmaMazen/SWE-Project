@@ -15,8 +15,11 @@
     <input type="email" id="email" name="email" placeholder="name@zewailcity.edu.eg" required>
 
     <label for="password">Password</label>
-    <input type="password" id="password" name="password" required>
-
+    <div class="password-box">
+      <input type="password" id="password" name="password" required>
+      <button type="button" class="show-password" data-target="password">Show</button>
+    </div>
+    
     <label class="checkbox">
       <input type="checkbox" name="remember"> Remember me (14 days)
     </label>
@@ -27,4 +30,8 @@
   <p class="center muted">New student? <a href="/auth/register">Register</a></p>
 </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/show_password.js') }}"></script>
 {% endblock %}
