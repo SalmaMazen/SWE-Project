@@ -10,6 +10,8 @@ from flask import (Blueprint, render_template, request, redirect,
 from flask_login import current_user
 from app.extensions import db, role_required
 from app.models.question import Question, QuestionOption, DIFFICULTIES
+from sqlalchemy import func
+from app.models.quiz import QuizQuestion
 
 
 questions_bp = Blueprint("questions", __name__, url_prefix="/questions")
@@ -136,10 +138,33 @@ def get_own_question(question_id):
 @questions_bp.route("/")
 @role_required("instructor")
 def question_bank():
-    questions = (Question.query.filter_by(instructor_id=current_user.id)
-                 .order_by(Question.id.desc()).all())
-    return render_template("questions/question_bank.html", questions=questions)
+    q = request.args.get("q", "").strip()
+    topic = request.args.get("topic", "").strip()
+    qtype = request.args.get("type", "").strip()
+    difficulty = request.args.get("difficulty", "").strip()
 
+    query = Question.query.filter_by(instructor_id=current_user.id)
+    if q:
+        query = query.filter(Question.question_text.ilike(f"%{q}%"))
+    if topic:
+        query = query.filter(Question.topic.ilike(f"%{topic}%"))
+    if qtype in TYPES:
+        query = query.filter_by(type=qtype)
+    if difficulty in DIFFICULTIES:
+        query = query.filter_by(difficulty=difficulty)
+    questions = query.order_by(Question.id.desc()).all()
+
+    usage = dict(
+        db.session.query(QuizQuestion.question_id,
+                         func.count(func.distinct(QuizQuestion.quiz_id)))
+        .filter(QuizQuestion.question_id.in_([x.id for x in questions]))
+        .group_by(QuizQuestion.question_id).all()
+    ) if questions else {}
+
+    return render_template(
+        "questions/question_bank.html", questions=questions, usage=usage,
+        filters={"q": q, "topic": topic, "type": qtype,
+                 "difficulty": difficulty})
 
 @questions_bp.route("/new", methods=["GET", "POST"])
 @role_required("instructor")
