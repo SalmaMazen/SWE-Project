@@ -10,8 +10,11 @@ from flask import (Blueprint, render_template, request, redirect,
 from flask_login import current_user
 from app.extensions import db, role_required
 from app.models.question import Question, QuestionOption, DIFFICULTIES
+
 from sqlalchemy import func
 from app.models.quiz import QuizQuestion
+from app.services.grading_service import GradingService
+
 
 
 questions_bp = Blueprint("questions", __name__, url_prefix="/questions")
@@ -190,10 +193,8 @@ def create_question():
 def edit_question(question_id):
     q = get_own_question(question_id)
     if not q.is_editable():
-        # Phase 5 (FR-08): duplicate / correct answer key for locked questions
-        flash("This question is used in a started quiz and can't be edited.",
-              "error")
-        return redirect(url_for("questions.question_bank"))
+        return redirect(url_for("questions.locked_question", question_id=q.id))
+    
     if request.method == "POST":
         f = form_from_request(request.form)
         errors = validate(f)
@@ -220,3 +221,54 @@ def delete_question(question_id):
         db.session.commit()
         flash("Question deleted.", "success")
     return redirect(url_for("questions.question_bank"))
+
+@questions_bp.route("/<int:question_id>/locked")
+@role_required("instructor")
+def locked_question(question_id):
+    q = get_own_question(question_id)
+    if q.is_editable():
+        return redirect(url_for("questions.edit_question", question_id=q.id))
+    affected = GradingService.affected_attempts(q)
+    students = len({a.student_id for a in affected})
+    return render_template("questions/locked_question.html", q=q,
+                           students=students)
+
+
+@questions_bp.route("/<int:question_id>/duplicate", methods=["POST"])
+@role_required("instructor")
+def duplicate_question(question_id):
+    q = get_own_question(question_id)
+    copy = q.duplicate()
+    db.session.add(copy)
+    db.session.commit()
+    flash("Copy created. You can edit it now.", "success")
+    return redirect(url_for("questions.edit_question", question_id=copy.id))
+
+
+@questions_bp.route("/<int:question_id>/correct-key", methods=["GET", "POST"])
+@role_required("instructor")
+def correct_answer_key(question_id):
+    q = get_own_question(question_id)
+    if q.type == "matching":
+        flash("Answer-key correction is not available for matching questions.",
+              "error")
+        return redirect(url_for("questions.locked_question", question_id=q.id))
+    affected = GradingService.affected_attempts(q)
+    students = len({a.student_id for a in affected})
+
+    if request.method == "POST":
+        correct = request.form.getlist("correct")
+        valid = [c for c in correct if c.isdigit() and int(c) < len(q.options)]
+        if q.type in ("mcq", "true_false") and len(valid) != 1:
+            flash("Choose exactly one correct option.", "error")
+        elif q.type == "multi_select" and len(valid) < 1:
+            flash("Choose at least one correct option.", "error")
+        else:
+            for i, o in enumerate(q.options):
+                o.is_correct = str(i) in valid
+            db.session.commit()
+            n = GradingService.regrade_question(q)
+            flash(f"Answer key corrected. {n} attempt(s) regraded.", "success")
+            return redirect(url_for("questions.question_bank"))
+    return render_template("questions/correct_key.html", q=q,
+                           students=students)
