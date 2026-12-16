@@ -71,6 +71,19 @@
         <button type="button" id="prev-btn" class="btn">&larr; Previous</button>
         <button type="button" id="next-btn" class="btn dark">Next &rarr;</button>
       </div>
+      <div id="review" hidden>
+        <h2>Review your answers</h2>
+        <p class="muted">Click a question to go back to it. Answers can't be changed after submitting.</p>
+        <ul id="review-list" class="review-list"></ul>
+
+        <div class="review-buttons">
+          <button type="button" id="back-btn" class="btn">&larr; Back to questions</button>
+          <form id="submit-form" method="post"
+                action="{{ url_for('attempts.submit_attempt', attempt_id=attempt.id) }}">
+            <button type="submit" id="submit-btn" class="btn dark">Submit Quiz</button>
+          </form>
+        </div>
+      </div>
     </div>
 
     <div class="panel map">
@@ -82,10 +95,7 @@
       </div>
       <p><b>Answered: <span id="answered-count">0</span> / {{ questions|length }}</b></p>
 
-      <form id="submit-form" method="post"
-            action="{{ url_for('attempts.submit_attempt', attempt_id=attempt.id) }}">
-        <button type="submit" id="submit-btn" class="btn dark full">Submit Quiz</button>
-      </form>
+    <button type="button" id="review-btn" class="btn dark full">Review &amp; Submit</button>
     </div>
   </div>
 </div>

@@ -97,3 +97,15 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
   cursor: pointer;
   font-size: 13px;
 }
+[hidden] { display: none !important; }
+.review-list { list-style: none; padding: 0; }
+.review-item {
+  display: flex; justify-content: space-between; gap: 12px;
+  width: 100%; text-align: left; font: inherit;
+  background: #fff; border: 1px solid #c9ced6; border-radius: 8px;
+  padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+}
+.review-status { font-weight: bold; color: #b42318; }               
+.review-item.answered .review-status { color: #1f7a3a; }          
+.review-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.review-buttons form { margin: 0; }

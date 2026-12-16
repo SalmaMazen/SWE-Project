@@ -1,21 +1,21 @@
-
-
-// Run once the whole page has loaded
 document.addEventListener("DOMContentLoaded", function () {
   const quizEl = document.getElementById("quiz");
   const questions = Array.from(document.querySelectorAll(".question"));
-  if (!quizEl || questions.length === 0) return;   // nothing to do
+  if (!quizEl || questions.length === 0) return;   
 
-  const autosaveUrl = quizEl.dataset.autosaveUrl;   // from data-autosave-url
-  let remaining = parseInt(quizEl.dataset.remaining, 10);   // seconds, from the SERVER
+  const autosaveUrl = quizEl.dataset.autosaveUrl;   
+  let remaining = parseInt(quizEl.dataset.remaining, 10);   
 
   const mapItems = Array.from(document.querySelectorAll(".map-item"));
   const statusEl = document.getElementById("save-status");
   const prevBtn = document.getElementById("prev-btn");
   const nextBtn = document.getElementById("next-btn");
   const form = document.getElementById("submit-form");
-  let current = 0;          // index of the question on screen
-  let submitting = false;   // true once the form is being sent (stops double submits)
+  const reviewEl = document.getElementById("review");         
+  const reviewList = document.getElementById("review-list");    
+  const navButtons = document.querySelector(".nav-buttons");    
+  let current = 0;         
+  let submitting = false;   
 
   function readAnswer(qEl) {
     const type = qEl.dataset.type;
@@ -44,8 +44,6 @@ document.addEventListener("DOMContentLoaded", function () {
     return true;
   }
 
-  // Colour answered questions in the map, update the count,
-  // and return how many are still unanswered
   function updateMap() {
     let answered = 0;
     questions.forEach(function (qEl, i) {
@@ -57,9 +55,10 @@ document.addEventListener("DOMContentLoaded", function () {
     return questions.length - answered;
   }
 
-  // moving between questions 
   function show(index) {
     if (index < 0 || index >= questions.length) return;
+    reviewEl.hidden = true;     
+    navButtons.hidden = false;   
     questions[current].hidden = true;
     mapItems[current].classList.remove("current");
     current = index;
@@ -74,7 +73,6 @@ document.addEventListener("DOMContentLoaded", function () {
     item.addEventListener("click", function () { show(i); });
   });
 
-  // autosave (FR-16)
   function autosave(qEl) {
     const body = {
       question_id: parseInt(qEl.dataset.questionId, 10),
@@ -82,7 +80,6 @@ document.addEventListener("DOMContentLoaded", function () {
     };
     statusEl.textContent = "Saving...";
 
-    // fetch() sends the answer to the server in the background (no page reload)
     fetch(autosaveUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -93,7 +90,6 @@ document.addEventListener("DOMContentLoaded", function () {
           statusEl.textContent = "All changes saved";
           return;
         }
-        // 403 = deadline passed, 409 = already submitted -> finish the attempt
         if (response.status === 403 || response.status === 409) {
           autoSubmit();
           return;
@@ -101,13 +97,44 @@ document.addEventListener("DOMContentLoaded", function () {
         throw new Error("Server error " + response.status);
       })
       .catch(function () {
-        // No internet or server error: say so, and try again in 3 seconds
         statusEl.textContent = "Not saved, retrying...";
         setTimeout(function () { autosave(qEl); }, 3000);
       });
   }
 
-  // "change" fires when a radio/checkbox is picked or a dropdown changes
+  function showReview() {
+    updateMap();                 
+    reviewList.innerHTML = "";    
+
+    questions.forEach(function (qEl, i) {
+      const done = isAnswered(readAnswer(qEl));
+      let text = qEl.querySelector(".question-text").textContent.trim();
+      if (text.length > 60) text = text.slice(0, 60) + "...";
+
+      const row = document.createElement("button");
+      row.type = "button";                      
+      row.className = "review-item" + (done ? " answered" : "");
+      row.textContent = "Question " + (i + 1) + ": " + text;   
+
+      const status = document.createElement("span");
+      status.className = "review-status";
+      status.textContent = done ? "Answered" : "Unanswered";
+      row.appendChild(status);
+
+      row.addEventListener("click", function () { show(i); });  
+      const item = document.createElement("li");
+      item.appendChild(row);
+      reviewList.appendChild(item);
+    });
+
+    questions[current].hidden = true;
+    navButtons.hidden = true;
+    reviewEl.hidden = false;
+  }
+
+  document.getElementById("review-btn").addEventListener("click", showReview);
+  document.getElementById("back-btn").addEventListener("click", function () { show(current); });
+
   questions.forEach(function (qEl) {
     qEl.addEventListener("change", function () {
       updateMap();
@@ -115,31 +142,27 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  // Auto-submit (time ran out): no question asked.
-  // form.submit() doesn't trigger the "submit" event below, so no confirm box.
   function autoSubmit() {
     if (submitting) return;
     submitting = true;
     form.submit();
   }
 
-  // The student pressed "Submit Quiz" 
   form.addEventListener("submit", function (event) {
-    if (submitting) { event.preventDefault(); return; }   // already sending
+    if (submitting) { event.preventDefault(); return; }   
     const unanswered = updateMap();
     let message = "Answers can't be changed after submitting. Submit now?";
     if (unanswered > 0) {
       message = "You have " + unanswered + " unanswered question(s). " + message;
     }
     if (!confirm(message)) {
-      event.preventDefault();   // the student pressed Cancel
+      event.preventDefault();   
       return;
     }
     submitting = true;
-    document.getElementById("submit-btn").disabled = true;   // stops double clicks
+    document.getElementById("submit-btn").disabled = true;  
   });
 
-  // timer (FR-15)
   const timerEl = document.getElementById("timer");
   const warningEl = document.getElementById("time-warning");
   let warned5 = false;
@@ -160,7 +183,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (remaining <= 0) {
       clearInterval(timerId);
-      autoSubmit();   // the server will mark it "auto_submitted"
+      autoSubmit();   
       return;
     }
     remaining--;
@@ -169,5 +192,5 @@ document.addEventListener("DOMContentLoaded", function () {
   show(0);
   updateMap();
   tick();
-  const timerId = setInterval(tick, 1000);   // run tick() every 1000 ms (1 second)
+  const timerId = setInterval(tick, 1000);   
 });
