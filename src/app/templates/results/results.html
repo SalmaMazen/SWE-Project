@@ -25,6 +25,10 @@
     </div>
   </div>
 
+  {% if attempt.answers | selectattr("regraded") | list %}
+    <div class="flash info">A question in this quiz was regraded after the answer key was corrected. Your score has been updated.</div>
+  {% endif %}
+
   <p class="muted">
     {% if attempt.status == "auto_submitted" %}
       Submitted automatically when the time ran out.
