@@ -50,12 +50,15 @@ def start_attempt(quiz_id):
     if quiz.shuffle_questions:
         random.shuffle(question_ids)
 
+    for question in Question.query.filter(Question.id.in_(question_ids)).all():
+        question.locked = True
+
     attempt = Attempt(
         student_id=current_user.id,
         quiz_id=quiz.id,
         started_at=now,
         deadline=Attempt.make_deadline(now, quiz.time_limit_minutes, quiz.closing_time),
-        question_order=question_ids,   # saved, so a refresh shows the same order
+        question_order=question_ids,  
     )
     db.session.add(attempt)
     db.session.commit()

@@ -1,5 +1,7 @@
 from app.extensions import db
-from app.models.question import Question 
+from app.models.attempt import Attempt
+from app.models.question import Question
+from app.models.quiz import QuizQuestion
 
 class GradingService:
 
@@ -49,6 +51,24 @@ class GradingService:
         attempt.score = score
         attempt.percentage = round(score / total * 100, 2) if total else 0.0
         attempt.passed = attempt.percentage >= passing_percentage
+
+    @staticmethod
+    def affected_attempts(question):
+        return (Attempt.query
+                .join(QuizQuestion, QuizQuestion.quiz_id == Attempt.quiz_id)
+                .filter(QuizQuestion.question_id == question.id,
+                        Attempt.status != "in_progress")
+                .all())
+
+    @staticmethod
+    def regrade_question(question):
+        attempts = GradingService.affected_attempts(question)
+        for attempt in attempts:
+            for answer in attempt.answers:
+                if answer.question_id == question.id:
+                    answer.regraded = True    
+            GradingService.grade_attempt(attempt)
+        return len(attempts)
 
     @staticmethod
     def _correct_ids(question):
