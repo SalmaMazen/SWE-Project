@@ -109,3 +109,9 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
 .review-item.answered .review-status { color: #1f7a3a; }          
 .review-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
 .review-buttons form { margin: 0; }
+.feedback-row { border-left: 5px solid #9aa3ad; margin-bottom: 10px; }
+.feedback-row.correct { border-left-color: #1f7a3a; }
+.feedback-row.partial { border-left-color: #b7791f; }
+.feedback-row.incorrect { border-left-color: #b42318; }
+.feedback-top { display: flex; justify-content: space-between; align-items: center; }
+.feedback-status { font-weight: bold; }
