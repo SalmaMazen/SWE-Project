@@ -1,0 +1,24 @@
+
+{% extends "base.html" %}
+{% block title %}Correct answer key{% endblock %}
+{% block content %}
+<h1>Correct the answer key</h1>
+<p><strong>{{ q.question_text }}</strong></p>
+<p style="color:#b45309;">
+  ⚠ This will regrade the attempts of <strong>{{ students }}</strong> student(s) who already took a quiz with this question.
+</p>
+<form method="post" onsubmit="return confirm('Change the answer key and regrade {{ students }} student(s)?');">
+  {% for o in q.options %}
+    <p>
+      <label>
+        <input type="{{ 'checkbox' if q.type == 'multi_select' else 'radio' }}"
+               name="correct" value="{{ loop.index0 }}"
+               {{ 'checked' if o.is_correct }}>
+        {{ o.option_text }}
+      </label>
+    </p>
+  {% endfor %}
+  <button type="submit">Save and regrade</button>
+  <a href="{{ url_for('questions.locked_question', question_id=q.id) }}">Cancel</a>
+</form>
+{% endblock %}

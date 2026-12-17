@@ -30,7 +30,9 @@
     <small>{{ q.type }} · {{ q.topic }} · {{ q.difficulty }} · {{ q.marks }} mark(s)
       · used in {{ n }} {{ 'quiz' if n == 1 else 'quizzes' }}
       {% if q.locked %}· 🔒 locked{% endif %}</small><br>
-    {% if not q.locked %}
+    {% if q.locked %}
+      <a href="{{ url_for('questions.locked_question', question_id=q.id) }}">Duplicate / correct key</a>
+    {% else %}
       <a href="{{ url_for('questions.edit_question', question_id=q.id) }}">Edit</a>
       <form method="post" style="display:inline"
             action="{{ url_for('questions.delete_question', question_id=q.id) }}"
