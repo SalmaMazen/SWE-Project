@@ -1,0 +1,21 @@
+
+{% extends "base.html" %}
+{% block title %}Locked question{% endblock %}
+{% block content %}
+<h1>Locked question</h1>
+<div class="card" style="text-align:left;">
+  <strong>{{ q.question_text }}</strong><br>
+  <small>{{ q.type }} · {{ q.topic }} · {{ q.difficulty }}</small>
+</div>
+<p>🔒 A student has started a quiz that contains this question, so it can't be edited directly.</p>
+<p>{{ students }} student(s) have taken a quiz with this question.</p>
+
+<form method="post" style="display:inline"
+      action="{{ url_for('questions.duplicate_question', question_id=q.id) }}">
+  <button type="submit">Duplicate and edit the copy</button>
+</form>
+{% if q.type != 'matching' %}
+  <a href="{{ url_for('questions.correct_answer_key', question_id=q.id) }}">Correct the answer key</a>
+{% endif %}
+<p><a href="{{ url_for('questions.question_bank') }}">Back to question bank</a></p>
+{% endblock %}

@@ -8,12 +8,14 @@ from app.models.course import Course
 from app.models.question import Question
 from app.models.quiz import Quiz, QuizQuestion
 from datetime import datetime, timedelta
+import random
 
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort)
 
 from flask_login import current_user
 from app.extensions import db, role_required
+from app.models.attempt import Attempt
 
 quizzes_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
 
@@ -290,4 +292,69 @@ def publish_quiz(quiz_id):
     quiz.status = "published"
     db.session.commit()
     flash("Quiz published! Students can now see it.", "success")
+    return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+@quizzes_bp.route("/<int:quiz_id>/random", methods=["POST"])
+@role_required("instructor")
+def add_random_questions(quiz_id):
+    quiz = get_own_quiz(quiz_id)
+    if quiz.status != "draft":
+        flash("Unpublish the quiz before changing its questions.", "error")
+        return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+    topic = request.form.get("topic", "").strip()
+    difficulty = request.form.get("difficulty", "").strip()
+    raw_count = request.form.get("count", "").strip()
+
+    if not raw_count.isdigit() or int(raw_count) < 1:
+        flash("Enter a number of questions greater than 0.", "error")
+        return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+    count = int(raw_count)
+
+    in_quiz = {qq.question_id for qq in quiz.quiz_questions}
+    query = Question.query.filter_by(instructor_id=current_user.id)
+    if topic:
+        query = query.filter(Question.topic.ilike(f"%{topic}%"))
+    if difficulty in ("easy", "medium", "hard"):
+        query = query.filter_by(difficulty=difficulty)
+    available = [x for x in query.all() if x.id not in in_quiz]
+
+    if count > len(available):
+        flash(f"Only {len(available)} matching question(s) available, "
+              f"but you asked for {count}.", "error")
+        return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+    chosen = random.sample(available, count)
+    start = len(quiz.quiz_questions)
+    for i, question in enumerate(chosen, start=1):
+        db.session.add(QuizQuestion(quiz_id=quiz.id, question_id=question.id,
+                                    position=start + i))
+    db.session.commit()
+    flash(f"{count} random question(s) added.", "success")
+    return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+  
+@quizzes_bp.route("/<int:quiz_id>/preview")
+@role_required("instructor")
+def preview_quiz(quiz_id):
+    quiz = get_own_quiz(quiz_id)
+    questions = [qq.question for qq in quiz.quiz_questions]
+    options = {q.id: list(q.options) for q in questions}
+    return render_template("quizzes/quiz_preview.html", quiz=quiz,
+                           questions=questions, options=options)
+
+
+@quizzes_bp.route("/<int:quiz_id>/unpublish", methods=["POST"])
+@role_required("instructor")
+def unpublish_quiz(quiz_id):
+    quiz = get_own_quiz(quiz_id)
+    if quiz.status != "published":
+        flash("Only published quizzes can be unpublished.", "error")
+    elif Attempt.query.filter_by(quiz_id=quiz.id).count() > 0:
+        flash("Cannot unpublish: a student has already started this quiz.",
+              "error")
+    else:
+        quiz.status = "draft"
+        db.session.commit()
+        flash("Quiz unpublished. It is a draft again.", "success")
     return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))

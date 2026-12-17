@@ -3,6 +3,16 @@
 {% block content %}
 <h1>{{ quiz.title }} <small>({{ quiz.status }})</small></h1>
 <p>
+  <a href="{{ url_for('quizzes.preview_quiz', quiz_id=quiz.id) }}">Preview</a>
+  {% if quiz.status == 'published' %}
+    <form method="post" style="display:inline; margin-left:10px;"
+          action="{{ url_for('quizzes.unpublish_quiz', quiz_id=quiz.id) }}"
+          onsubmit="return confirm('Unpublish this quiz? It will become a draft again.');">
+      <button type="submit">Unpublish</button>
+    </form>
+  {% endif %}
+</p>
+<p>
   Time limit: {{ quiz.time_limit_minutes }} min ·
   Opens: {{ quiz.opening_time.strftime('%Y-%m-%d %H:%M') }} UTC ·
   Closes: {{ quiz.closing_time.strftime('%Y-%m-%d %H:%M') }} UTC ·
@@ -41,6 +51,19 @@
 {% endfor %}
 
 {% if quiz.status == 'draft' %}
+<h2>Add random questions</h2>
+<form method="post" action="{{ url_for('quizzes.add_random_questions', quiz_id=quiz.id) }}">
+  <input name="count" type="number" min="1" placeholder="How many" style="width:100px;">
+  <input name="topic" placeholder="Topic (optional)">
+  <select name="difficulty">
+    <option value="">Any difficulty</option>
+    {% for d in ['easy','medium','hard'] %}
+      <option value="{{ d }}">{{ d }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Add random</button>
+</form>
+
 <h2>Add questions from your bank</h2>
 <form method="get">
   <input name="q" value="{{ filters.q }}" placeholder="Search text">
