@@ -29,6 +29,34 @@
     <div class="flash info">A question in this quiz was regraded after the answer key was corrected. Your score has been updated.</div>
   {% endif %}
 
+  {% if mode in ("correct_incorrect", "full") %}
+    <h2>Your answers</h2>
+    {% for row in rows %}
+      <div class="panel feedback-row {{ row.status }}">
+        <div class="feedback-top">
+          <b>Question {{ row.number }}</b>
+          <span class="feedback-status">
+            {% if row.status == "correct" %}Correct
+            {% elif row.status == "partial" %}Partly correct
+            {% elif row.status == "incorrect" %}Incorrect
+            {% else %}Not answered{% endif %}
+            ({{ '%g' % row.earned }} / {{ row.maximum }})
+            {% if row.regraded %}· Regraded{% endif %}
+          </span>
+        </div>
+        <p>{{ row.question.question_text }}</p>
+
+        {% if mode == "full" %}
+          <p><b>Your answer:</b> {{ row.your_answer }}</p>
+          <p><b>Correct answer:</b> {{ row.correct_answer }}</p>
+          {% if row.question.explanation %}
+            <p class="muted"><b>Explanation:</b> {{ row.question.explanation }}</p>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+
   <p class="muted">
     {% if attempt.status == "auto_submitted" %}
       Submitted automatically when the time ran out.
