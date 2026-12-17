@@ -1,0 +1,93 @@
+
+{% extends "base.html" %}
+{% block title %}Preview: {{ quiz.title }}{% endblock %}
+
+{% block content %}
+<div class="flash" style="margin-bottom:12px;">
+  Preview mode: this is how students will see the quiz. Nothing is saved.
+  <a href="{{ url_for('quizzes.quiz_builder', quiz_id=quiz.id) }}">Back to quiz</a>
+</div>
+
+<div id="quiz">
+  <div class="quiz-head">
+    <h1>{{ quiz.title }}</h1>
+    <div><span class="timer">Time Left: {{ quiz.time_limit_minutes }}:00</span></div>
+  </div>
+  {% if quiz.instructions %}<p>{{ quiz.instructions }}</p>{% endif %}
+
+  <div class="quiz-cols">
+    <div class="panel question-area">
+      {% for q in questions %}
+      <div class="question" {% if not loop.first %}hidden{% endif %}>
+        <div class="question-top">
+          <h2>Question {{ loop.index }} of {{ questions|length }}</h2>
+          <span class="chip">{{ q.type|replace('_', ' ')|upper }}</span>
+        </div>
+        <p class="question-text">{{ q.question_text }}</p>
+
+        {% if q.type in ('mcq', 'true_false') %}
+          {% for o in options[q.id] %}
+          <label class="option">
+            <input type="radio" name="q{{ q.id }}"> {{ o.option_text }}
+          </label>
+          {% endfor %}
+
+        {% elif q.type == 'multi_select' %}
+          {% for o in options[q.id] %}
+          <label class="option">
+            <input type="checkbox" name="q{{ q.id }}"> {{ o.option_text }}
+          </label>
+          {% endfor %}
+
+        {% elif q.type == 'matching' %}
+          {% for o in options[q.id] if o.option_text %}
+          <div class="pair">
+            <span>{{ o.option_text }}</span>
+            <select>
+              <option value="">Choose...</option>
+              {% for c in options[q.id] if c.match_text %}
+              <option>{{ c.match_text }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+      {% else %}
+      <p>No questions in this quiz.</p>
+      {% endfor %}
+
+      <div class="nav-buttons">
+        <button type="button" id="prev-btn" class="btn">&larr; Previous</button>
+        <button type="button" id="next-btn" class="btn dark">Next &rarr;</button>
+      </div>
+    </div>
+
+    <div class="panel map">
+      <h2>Question Map</h2>
+      <div class="map-grid">
+        {% for q in questions %}
+        <button type="button" class="map-item">{{ loop.index }}</button>
+        {% endfor %}
+      </div>
+      <p><b>Total marks: {{ quiz.total_marks() }}</b></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var qs = document.querySelectorAll(".question");
+  var items = document.querySelectorAll(".map-item");
+  var cur = 0;
+  function show(i) {
+    if (!qs.length) return;
+    cur = Math.max(0, Math.min(i, qs.length - 1));
+    qs.forEach(function (q, k) { q.hidden = (k !== cur); });
+  }
+  document.getElementById("prev-btn").onclick = function () { show(cur - 1); };
+  document.getElementById("next-btn").onclick = function () { show(cur + 1); };
+  items.forEach(function (b, k) { b.onclick = function () { show(k); }; });
+</script>
+{% endblock %}

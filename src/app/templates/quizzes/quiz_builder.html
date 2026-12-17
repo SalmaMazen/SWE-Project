@@ -3,6 +3,16 @@
 {% block content %}
 <h1>{{ quiz.title }} <small>({{ quiz.status }})</small></h1>
 <p>
+  <a href="{{ url_for('quizzes.preview_quiz', quiz_id=quiz.id) }}">Preview</a>
+  {% if quiz.status == 'published' %}
+    <form method="post" style="display:inline; margin-left:10px;"
+          action="{{ url_for('quizzes.unpublish_quiz', quiz_id=quiz.id) }}"
+          onsubmit="return confirm('Unpublish this quiz? It will become a draft again.');">
+      <button type="submit">Unpublish</button>
+    </form>
+  {% endif %}
+</p>
+<p>
   Time limit: {{ quiz.time_limit_minutes }} min ·
   Opens: {{ quiz.opening_time.strftime('%Y-%m-%d %H:%M') }} UTC ·
   Closes: {{ quiz.closing_time.strftime('%Y-%m-%d %H:%M') }} UTC ·
