@@ -15,6 +15,7 @@ from flask import (Blueprint, render_template, request, redirect,
 
 from flask_login import current_user
 from app.extensions import db, role_required
+from app.models.attempt import Attempt
 
 quizzes_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
 
@@ -293,7 +294,6 @@ def publish_quiz(quiz_id):
     flash("Quiz published! Students can now see it.", "success")
     return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
 
-
 @quizzes_bp.route("/<int:quiz_id>/random", methods=["POST"])
 @role_required("instructor")
 def add_random_questions(quiz_id):
@@ -331,4 +331,30 @@ def add_random_questions(quiz_id):
                                     position=start + i))
     db.session.commit()
     flash(f"{count} random question(s) added.", "success")
+    return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
+
+  
+@quizzes_bp.route("/<int:quiz_id>/preview")
+@role_required("instructor")
+def preview_quiz(quiz_id):
+    quiz = get_own_quiz(quiz_id)
+    questions = [qq.question for qq in quiz.quiz_questions]
+    options = {q.id: list(q.options) for q in questions}
+    return render_template("quizzes/quiz_preview.html", quiz=quiz,
+                           questions=questions, options=options)
+
+
+@quizzes_bp.route("/<int:quiz_id>/unpublish", methods=["POST"])
+@role_required("instructor")
+def unpublish_quiz(quiz_id):
+    quiz = get_own_quiz(quiz_id)
+    if quiz.status != "published":
+        flash("Only published quizzes can be unpublished.", "error")
+    elif Attempt.query.filter_by(quiz_id=quiz.id).count() > 0:
+        flash("Cannot unpublish: a student has already started this quiz.",
+              "error")
+    else:
+        quiz.status = "draft"
+        db.session.commit()
+        flash("Quiz unpublished. It is a draft again.", "success")
     return redirect(url_for("quizzes.quiz_builder", quiz_id=quiz.id))
