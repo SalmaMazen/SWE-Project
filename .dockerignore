@@ -1,0 +1,11 @@
+# Files that must not go into the Docker image.
+.git
+.github
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/
+*.db
+.env
+.vscode/
