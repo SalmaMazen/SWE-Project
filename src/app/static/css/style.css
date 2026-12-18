@@ -115,3 +115,10 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; }
 .feedback-row.incorrect { border-left-color: #b42318; }
 .feedback-top { display: flex; justify-content: space-between; align-items: center; }
 .feedback-status { font-weight: bold; }
+.histogram { max-width: 600px; }
+.hist-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.hist-label { width: 80px; font-size: 0.9em; }
+.hist-bar { flex: 1; height: 16px; accent-color: #3a4556; }
+.hist-count { width: 30px; text-align: right; }
+.data-table { width: 100%; border-collapse: collapse; background: #fff; margin-bottom: 16px; }
+.data-table th, .data-table td { border-bottom: 1px solid #c9ced6; padding: 8px; text-align: left; }

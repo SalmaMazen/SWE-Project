@@ -9,6 +9,9 @@
     <a href="{{ url_for('quizzes.quiz_builder', quiz_id=quiz.id) }}"><strong>{{ quiz.title }}</strong></a><br>
     <small>{{ quiz.status }} · {{ quiz.time_limit_minutes }} min ·
       {{ quiz.quiz_questions|length }} question(s)</small>
+    {% if quiz.status == 'published' %}
+    <br><a href="{{ url_for('stats.quiz_stats', quiz_id=quiz.id) }}">Statistics</a>
+    {% endif %}
   </div>
 {% else %}
   <p>No quizzes yet.</p>
