@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="accounts">
+<h2>My Profile</h2>
+
+<div class="card">
+  <table>
+    <tr><th>Name</th><td>{{ current_user.name }}</td></tr>
+    <tr><th>Email</th><td>{{ current_user.email }}</td></tr>
+    <tr><th>Role</th><td>{{ current_user.role }}</td></tr>
+    {% if current_user.role == "student" %}
+      <tr><th>University ID</th><td>{{ current_user.university_id }}</td></tr>
+    {% endif %}
+  </table>
+
+  <p style="margin-top: 16px;">
+    <a class="btn" href="/auth/change-password">Change password</a>
+  </p>
+</div>
+
+<div class="card">
+  <h3>Edit my details</h3>
+
+  <form method="post" action="/auth/profile/edit">
+    <label for="name">Full name</label>
+    <input type="text" id="name" name="name" value="{{ name }}">
+    {% if errors.name %}<p class="field-error">{{ errors.name }}</p>{% endif %}
+
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" value="{{ email }}">
+    {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
+
+    <button type="submit" class="btn primary" style="margin-top: 16px;">Save changes</button>
+  </form>
+</div>
+</div>
+{% endblock %}

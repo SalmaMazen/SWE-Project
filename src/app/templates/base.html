@@ -30,13 +30,16 @@
         
       {% elif current_user.role == "admin" %}
         <a href="{{ url_for('admin.list_courses') }}">
-          {% if request.blueprint == 'admin' %}[Courses]{% else %}Courses{% endif %}
+          {% if request.endpoint == 'admin.list_courses' %}[Courses]{% else %}Courses{% endif %}
         </a>
-        {# add the admin Users page here when FR-04 exists #}
+        <a href="{{ url_for('admin.list_users') }}">
+          {% if request.endpoint in ('admin.list_users', 'admin.create_instructor', 'admin.edit_user') %}[Users]{% else %}Users{% endif %}
+        </a>
       {% endif %}
 
       <span class="nav-right">
-        {{ current_user.name }} ({{ current_user.role }}) |
+        <a href="{{ url_for('auth.profile') }}" title="My profile">{{ current_user.name }}</a>
+        ({{ current_user.role }}) |
         <a href="{{ url_for('auth.logout') }}">Logout</a>
       </span>
 

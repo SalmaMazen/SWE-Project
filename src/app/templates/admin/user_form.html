@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="accounts">
+<div class="card narrow">
+  <h2>{{ "Edit user" if editing else "Create an instructor account" }}</h2>
+
+  {% if editing %}
+    <p class="muted">Editing {{ user.name }} ({{ user.role }}).</p>
+  {% endif %}
+
+  <form method="post"
+        action="{{ '/admin/users/' + user.get_id() + '/edit' if editing else '/admin/users/new' }}">
+
+    <label for="name">Full name</label>
+    <input type="text" id="name" name="name" value="{{ f.name }}">
+    {% if errors.name %}<p class="field-error">{{ errors.name }}</p>{% endif %}
+
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" value="{{ f.email }}">
+    {% if errors.email %}<p class="field-error">{{ errors.email }}</p>{% endif %}
+
+    {% if editing %}
+      <label for="temporary_password">New temporary password (optional)</label>
+    {% else %}
+      <label for="temporary_password">Temporary password</label>
+    {% endif %}
+    <div class="password-box">
+      <input type="password" id="temporary_password" name="temporary_password">
+      <button type="button" class="show-password" data-target="temporary_password">Show</button>
+    </div>
+    {% if errors.temporary_password %}<p class="field-error">{{ errors.temporary_password }}</p>{% endif %}
+
+    {% if editing %}
+      <p class="muted">Leave it empty to keep the current password. If you set one, the instructor must change it at the first login.</p>
+    {% else %}
+      <p class="muted">The instructor has to change this password the first time they log in.</p>
+    {% endif %}
+
+    <button type="submit" class="btn primary full" style="margin-top: 16px;">
+      {{ "Save changes" if editing else "Create account" }}
+    </button>
+  </form>
+
+  <p class="center muted"><a href="/admin/users">Back to the users list</a></p>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/show_password.js') }}"></script>
+{% endblock %}
