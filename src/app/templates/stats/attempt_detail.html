@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ attempt.student.name }}: {{ quiz.title }}{% endblock %}
+
+{% block content %}
+<h1>{{ attempt.student.name }}: {{ quiz.title }}</h1>
+<p>
+  Score {{ '%g' % attempt.score }} · {{ '%g' % attempt.percentage }}% ·
+  {{ "Passed" if attempt.passed else "Failed" }} · {{ attempt.status | replace('_', ' ') }}
+</p>
+
+{% for row in rows %}
+  <div class="panel feedback-row {{ row.status }}">
+    <div class="feedback-top">
+      <b>Question {{ row.number }}</b>
+      <span class="feedback-status">{{ row.status }} ({{ '%g' % row.earned }} / {{ row.maximum }})</span>
+    </div>
+    <p>{{ row.question.question_text }}</p>
+    <p><b>Student's answer:</b> {{ row.your_answer }}</p>
+    <p><b>Correct answer:</b> {{ row.correct_answer }}</p>
+  </div>
+{% endfor %}
+
+<p><a href="{{ url_for('stats.quiz_stats', quiz_id=quiz.id) }}">&larr; Back to statistics</a></p>
+{% endblock %}

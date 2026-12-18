@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Statistics: {{ quiz.title }}{% endblock %}
+
+{% block content %}
+<h1>{{ quiz.title }}: Statistics</h1>
+<p><a class="btn" href="{{ url_for('stats.export_csv', quiz_id=quiz.id) }}">Export results (CSV)</a></p>
+
+{% if summary.submissions == 0 %}
+  <div class="panel"><p>No submissions yet.</p></div>
+{% else %}
+  <div class="result-cards">
+    <div class="card"><div class="muted">Submissions</div><div class="big">{{ summary.submissions }} / {{ summary.enrolled }}</div></div>
+    <div class="card"><div class="muted">Mean</div><div class="big">{{ '%g' % summary.stats.mean }}%</div></div>
+    <div class="card"><div class="muted">Median</div><div class="big">{{ '%g' % summary.stats.median }}%</div></div>
+    <div class="card"><div class="muted">Min / Max</div><div class="big">{{ '%g' % summary.stats.min }} / {{ '%g' % summary.stats.max }}%</div></div>
+    <div class="card"><div class="muted">Pass rate</div><div class="big">{{ '%g' % summary.pass_rate }}%</div></div>
+  </div>
+  {% if summary.missed %}
+    <p class="muted">{{ summary.missed }} enrolled student(s) missed the quiz; they count as failed in the pass rate.</p>
+  {% endif %}
+
+  <h2>Grade distribution</h2>
+  {% set top = summary.histogram | max %}
+  <div class="histogram">
+    {% for count in summary.histogram %}
+      <div class="hist-row">
+        <span class="hist-label">{{ loop.index0 * 10 }}–{{ 100 if loop.last else loop.index0 * 10 + 9 }}%</span>
+        <progress class="hist-bar" value="{{ count }}" max="{{ top }}"></progress>
+        <span class="hist-count">{{ count }}</span>
+      </div>
+    {% endfor %}
+  </div>
+
+  <h2>Results</h2>
+  <p class="muted">Sort by:
+    <a href="{{ url_for('stats.quiz_stats', quiz_id=quiz.id, sort='score') }}">{% if sort == 'score' %}[score]{% else %}score{% endif %}</a> ·
+    <a href="{{ url_for('stats.quiz_stats', quiz_id=quiz.id, sort='name') }}">{% if sort == 'name' %}[name]{% else %}name{% endif %}</a>
+  </p>
+  <table class="data-table">
+    <tr><th>Student</th><th>University ID</th><th>Score</th><th>Percentage</th><th>Result</th><th>Status</th></tr>
+    {% for r in rows %}
+      <tr>
+        <td>
+          {% if r.attempt %}
+            <a href="{{ url_for('stats.attempt_detail', attempt_id=r.attempt.id) }}">{{ r.student.name }}</a>
+          {% else %}
+            {{ r.student.name }}
+          {% endif %}
+        </td>
+        <td>{{ r.student.university_id }}</td>
+        <td>{{ '%g' % r.score }} / {{ r.total }}</td>
+        <td>{{ '%g' % r.percentage }}%</td>
+        <td>{{ "Pass" if r.passed else "Fail" }}</td>
+        <td>{{ r.status }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Per-question performance</h2>
+  {% for q in questions %}
+    <div class="panel feedback-row {{ 'incorrect' if q.flagged else 'correct' }}">
+      <div class="feedback-top">
+        <b>Q{{ loop.index }}. {{ q.question.question_text }}</b>
+        <span class="feedback-status">{{ '%g' % q.correct_pct }}% correct · {{ '%g' % q.unanswered_pct }}% unanswered</span>
+      </div>
+      {% if q.flagged %}
+        <p class="flash error">Review: too hard or wrong answer key?</p>
+      {% endif %}
+      {% if q.options %}
+        <ul>
+          {% for o in q.options %}
+            <li>{{ o.text }}{% if o.correct %} <b>(correct)</b>{% endif %}: picked by {{ o.count }} student(s)</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if q.pairs %}
+        <ul>
+          {% for p in q.pairs %}
+            <li>{{ p.left }} → {{ p.right }}: {{ '%g' % p.pct }}% got this pair right</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% endif %}
+
+<p><a href="{{ url_for('quizzes.course_quizzes', course_id=quiz.course_id) }}">&larr; Back to quizzes</a></p>
+{% endblock %}
