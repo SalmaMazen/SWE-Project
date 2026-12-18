@@ -194,6 +194,16 @@ def login():
                 duration=timedelta(days=14),
             )
 
+            # An instructor created by the admin still has the temporary
+            # password, so the first thing they see is the change page (FR-04)
+            if getattr(user, "must_change_password", False):
+                flash(
+                    "Your account was created with a temporary password. "
+                    "Please choose a new password to continue.",
+                    "error",
+                )
+                return redirect(url_for("auth.change_password"))
+
             return redirect(_home_for(user))
 
     return render_template("auth/login.html", error=error)
@@ -211,6 +221,147 @@ def logout():
     flash("You have been logged out successfully.", "success")
 
     return redirect(url_for("auth.login"))
+
+
+# FR-04: The temporary password must be changed before anything else
+
+@auth_bp.before_app_request
+def force_password_change():
+
+    # Only instructors have this flag; students and admins don't
+    if not current_user.is_authenticated:
+        return None
+
+    if not getattr(current_user, "must_change_password", False):
+        return None
+
+    # The change page itself, logging out and the CSS/JS files stay open,
+    # otherwise the user would be stuck in a redirect loop
+    open_pages = {
+        "auth.change_password",
+        "auth.logout",
+        "static",
+    }
+
+    if request.endpoint in open_pages:
+        return None
+
+    flash("Please change your temporary password before continuing.", "error")
+    return redirect(url_for("auth.change_password"))
+
+
+# FR-03: View the profile
+
+@auth_bp.route("/profile")
+@login_required
+def profile():
+
+    return render_template(
+        "auth/profile.html",
+        errors={},
+        name=current_user.name,
+        email=current_user.email,
+    )
+
+
+# FR-03: Edit the name and the email
+
+@auth_bp.route("/profile/edit", methods=["POST"])
+@login_required
+def edit_profile():
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+
+    errors = {}
+
+    if not name:
+        errors["name"] = "Please enter your name."
+
+    if not email:
+        errors["email"] = "Please enter your email."
+
+    elif not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        errors["email"] = "Please enter a valid email address."
+
+    else:
+        # The new email must not belong to anybody else (FR-03)
+        other = _email_exists(email)
+
+        if other is not None and other.get_id() != current_user.get_id():
+            errors["email"] = "This email is already registered."
+
+    # Show the same page again with the errors beside their fields
+    if errors:
+        return render_template(
+            "auth/profile.html",
+            errors=errors,
+            name=name,
+            email=email,
+        )
+
+    current_user.name = name
+    current_user.email = email
+    db.session.commit()
+
+    flash("Your profile was updated.", "success")
+
+    return redirect(url_for("auth.profile"))
+
+
+# FR-03: Change the password (the current password is required)
+
+@auth_bp.route("/change-password", methods=["GET", "POST"])
+@login_required
+def change_password():
+
+    errors = {}
+
+    if request.method == "POST":
+
+        current_password = request.form.get("current_password", "")
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not current_password:
+            errors["current_password"] = "Please enter your current password."
+
+        elif not current_user.check_password(current_password):
+            errors["current_password"] = "Your current password is incorrect."
+
+        if not new_password:
+            errors["new_password"] = "Please enter a new password."
+
+        elif (
+            len(new_password) < 8
+            or not re.search(r"[A-Za-z]", new_password)
+            or not re.search(r"[0-9]", new_password)
+        ):
+            errors["new_password"] = (
+                "Password must be at least 8 characters "
+                "and contain both letters and numbers."
+            )
+
+        if not confirm_password:
+            errors["confirm_password"] = "Please confirm your new password."
+
+        elif new_password != confirm_password:
+            errors["confirm_password"] = "Passwords do not match."
+
+        if not errors:
+            current_user.set_password(new_password)
+
+            # A temporary password is no longer temporary once it is changed
+            if hasattr(current_user, "must_change_password"):
+                current_user.must_change_password = False
+
+            db.session.commit()
+
+            flash("Your password was changed successfully.", "success")
+
+            return redirect(_home_for(current_user))
+
+    return render_template("auth/change_password.html", errors=errors)
 
 
 # FR-02: Prevent cached pages after logout
