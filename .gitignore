@@ -13,3 +13,5 @@ instance/
 .env
 .vscode/
 .pytest_cache/
+# coverage data from pytest --cov
+.coverage
