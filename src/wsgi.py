@@ -3,7 +3,7 @@ from app.extensions import db
 from app.models.users import Admin
 from seed import seed
 
-app = create_app()
+app = create_app("production")
 
 with app.app_context():
     if Admin.query.first() is None:
