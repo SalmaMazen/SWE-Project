@@ -23,7 +23,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run the unit tests
-        run: pytest -v
+        run: pytest -v --cov=src/app --cov-report=term-missing --cov-fail-under=80
 
   docker:
     name: Docker image
