@@ -111,7 +111,7 @@ def ids(app):
 def question_ids(app, quiz_id):
     with app.app_context():
         return [qq.question_id for qq in
-                Quiz.query.get(quiz_id).quiz_questions]
+                db.session.get(Quiz, quiz_id).quiz_questions]
 
 
 # ---------- list / ownership ----------
@@ -272,8 +272,7 @@ def test_edit_draft_is_saved(app, client):
                     data=quiz_form(title="Renamed"))
     assert r.status_code == 302
     with app.app_context():
-        assert Quiz.query.get(i["draft"]).title == "Renamed"
-
+        assert db.session.get(Quiz, i["draft"]).title == "Renamed"
 
 def test_edit_draft_with_errors(app, client):
     i = ids(app)
@@ -295,7 +294,7 @@ def test_publish_without_questions_is_refused(app, client):
     i = ids(app)
     client.post(f"/quizzes/{i['draft']}/publish")
     with app.app_context():
-        assert Quiz.query.get(i["draft"]).status == "draft"
+         assert db.session.get(Quiz,i["draft"]).status == "draft"
 
 
 def test_valid_publish_works(app, client):
@@ -304,7 +303,7 @@ def test_valid_publish_works(app, client):
                 data={"question_id": [str(i["easy"])]})
     client.post(f"/quizzes/{i['draft']}/publish")
     with app.app_context():
-        assert Quiz.query.get(i["draft"]).status == "published"
+       assert db.session.get(Quiz,i["draft"]).status == "published"
 
 
 def test_publish_already_published_quiz(app, client):
@@ -317,7 +316,7 @@ def test_unpublish_before_any_attempt_works(app, client):
     i = ids(app)
     client.post(f"/quizzes/{i['pub']}/unpublish")
     with app.app_context():
-        assert Quiz.query.get(i["pub"]).status == "draft"
+         assert db.session.get(Quiz,i["pub"]).status == "draft"
 
 
 def test_unpublish_after_a_student_started_is_refused(app, client):
@@ -332,7 +331,7 @@ def test_unpublish_after_a_student_started_is_refused(app, client):
     r = client.post(f"/quizzes/{i['pub']}/unpublish", follow_redirects=True)
     assert "already started" in r.get_data(as_text=True)
     with app.app_context():
-        assert Quiz.query.get(i["pub"]).status == "published"
+         assert db.session.get(Quiz,i["pub"]).status == "published"
 
 
 def test_unpublish_a_draft_is_refused(app, client):
