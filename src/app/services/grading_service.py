@@ -2,7 +2,8 @@ from app.extensions import db
 from app.models.attempt import Attempt
 from app.models.question import Question
 from app.models.quiz import QuizQuestion
-
+from app.services.grading_strategies import (
+    McqStrategy, MultiSelectStrategy, TrueFalseStrategy, MatchingStrategy)
 class GradingService:
 
     @staticmethod
@@ -26,25 +27,14 @@ class GradingService:
 
     @staticmethod
     def max_marks(question):
-        if question.type == "matching":
-            return len(GradingService._pairs(question))
-        return 1
+        return GradingService.strategy_for(question).max_marks(question)
 
     @staticmethod
     def grade_answer(answer, question):
         selected = answer.selected_answer
-        if selected in (None, [], {}, ""):      
+        if selected in (None, [], {}, ""):
             return 0
-
-        if question.type == "mcq":
-            return GradingService._grade_mcq(selected, question)
-        if question.type == "multi_select":
-            return GradingService._grade_multi_select(selected, question)
-        if question.type == "true_false":
-            return GradingService._grade_true_false(selected, question)
-        if question.type == "matching":
-            return GradingService._grade_matching(selected, question)
-        raise ValueError(f"Unknown question type: {question.type}")
+        return GradingService.strategy_for(question).grade(selected, question)
 
     @staticmethod
     def calculate_result(attempt, score, total, passing_percentage):
@@ -71,33 +61,19 @@ class GradingService:
         return len(attempts)
 
     @staticmethod
-    def _correct_ids(question):
-        return {option.id for option in question.options if option.is_correct}
-
-    @staticmethod
-    def _grade_mcq(selected, question):
-        return 1 if int(selected) in GradingService._correct_ids(question) else 0
-
-    @staticmethod
-    def _grade_multi_select(selected, question):
-        chosen = {int(option_id) for option_id in selected}
-        return 1 if chosen == GradingService._correct_ids(question) else 0
-
-    @staticmethod
-    def _grade_true_false(selected, question):
-        if isinstance(selected, bool):
-            correct = next(o for o in question.options if o.is_correct)
-            return 1 if str(selected).lower() == correct.option_text.strip().lower() else 0
-        return GradingService._grade_mcq(selected, question)
-
-    @staticmethod
     def _pairs(question):
-        return [o for o in question.options if o.option_text and o.match_text]
+        return MatchingStrategy.pairs(question)
+
+    strategies = {
+        "mcq": McqStrategy(),
+        "multi_select": MultiSelectStrategy(),
+        "true_false": TrueFalseStrategy(),
+        "matching": MatchingStrategy(),
+    }
 
     @staticmethod
-    def _grade_matching(selected, question):
-        marks = 0
-        for option in GradingService._pairs(question):
-            if str(selected.get(str(option.id))) == str(option.id):
-                marks += 1
-        return marks
+    def strategy_for(question):
+        strategy = GradingService.strategies.get(question.type)
+        if strategy is None:
+            raise ValueError(f"Unknown question type: {question.type}")
+        return strategy
