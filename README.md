@@ -106,4 +106,5 @@ Docker image and checks that the container answers.
 - [Design Document](docs/CSAI203_Design_202400078.pdf)
 - [Phase 4 Traceability Report](docs/CSAI203_Traceability_202400078.pdf)
 - [Final Report (Phase 5)](docs/CSAI203_FinalReport_202400078.pdf)
+- [Bonus Report](docs/CSAI203_BonusReport_202400078.pdf)
 - [Database schema](docs/schema.sql)
