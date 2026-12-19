@@ -1,5 +1,3 @@
-import csv
-import io
 import re
 from flask import Blueprint, render_template, request, Response, abort
 from app.extensions import db, role_required
@@ -8,6 +6,7 @@ from app.controllers.results import build_rows
 from app.models.attempt import Attempt
 from app.models.course import Course
 from app.services.statistics_service import StatisticsService
+from app.services.exporters import CsvExporter
 stats_bp = Blueprint("stats", __name__, url_prefix="/stats")
 
 @stats_bp.route("/quiz/<int:quiz_id>")
@@ -49,13 +48,12 @@ def export_csv(quiz_id):
     rows = StatisticsService.results_table(quiz)
     rows.sort(key=lambda r: r["student"].name.lower())
 
-    out = io.StringIO()
-    writer = csv.writer(out)
-    writer.writerow(["Name", "University ID", "Email", "Score", "Total", "Percentage",
-                     "Result", "Submitted at (UTC)", "Status"])
+    headers = ["Name", "University ID", "Email", "Score", "Total", "Percentage",
+               "Result", "Submitted at (UTC)", "Status"]
+    table = []
     for r in rows:
         s = r["student"]
-        writer.writerow([
+        table.append([
             s.name, s.university_id, s.email,
             f"{r['score']:g}", r["total"], f"{r['percentage']:g}",
             "Pass" if r["passed"] else "Fail",
@@ -63,11 +61,12 @@ def export_csv(quiz_id):
             r["status"],
         ])
 
+    exporter = CsvExporter()
     course = db.session.get(Course, quiz.course_id)
     name = re.sub(r"[^A-Za-z0-9]+", "_", f"{course.course_code}_{quiz.title}").strip("_")
 
     return Response(
-        out.getvalue().encode("utf-8-sig"),
-        mimetype="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{name}_grades.csv"'},
+        exporter.export(headers, table),
+        mimetype=exporter.mimetype,
+        headers={"Content-Disposition": f'attachment; filename="{name}_grades.{exporter.extension}"'},
     )
