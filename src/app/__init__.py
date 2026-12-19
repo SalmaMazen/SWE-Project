@@ -1,13 +1,25 @@
 from flask import Flask, render_template, redirect, url_for
 from flask_login import current_user
-from config import Config
+from config import config_by_name
 from app.extensions import db, login_manager
+import os
 
 
-def create_app(config_class=Config):
+def create_app(config_name=None):
+    if config_name is None:
+        config_name = os.environ.get("FLASK_CONFIG", "development")
+
+    if isinstance(config_name, str):
+        if config_name not in config_by_name:
+            raise ValueError(f"Unknown configuration '{config_name}'. "
+                             f"Use one of: {', '.join(config_by_name)}")
+        config_class = config_by_name[config_name]
+    else:
+        config_class = config_name
+
     app = Flask(__name__, instance_relative_config=True)
-
     app.config.from_object(config_class)
+    config_class.init_app(app)
 
     db.init_app(app)
     login_manager.init_app(app)
