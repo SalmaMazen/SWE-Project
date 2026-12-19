@@ -1,12 +1,3 @@
-"""
-FR-04: the admin users page.
-
-The admin creates instructor accounts with a temporary password, filters and
-searches the users, edits them, and deactivates or reactivates them. A new
-instructor has to change the temporary password the first time they log in.
-Run every test from the SWE-Project folder with:
-    pytest
-"""
 import pytest
 
 from app import create_app
@@ -82,8 +73,6 @@ def test_a_new_instructor_must_change_the_password_at_first_login(app):
                       "temporary_password": "Temp12345"})
     client.get("/auth/logout")
 
-    # First login: the temporary password is accepted but every other page
-    # sends the instructor to the change-password page
     response = login(client, email="new.instructor@zewailcity.edu.eg",
                      password="Temp12345")
     assert b"temporary password" in response.data
@@ -91,7 +80,6 @@ def test_a_new_instructor_must_change_the_password_at_first_login(app):
     response = client.get("/courses/", follow_redirects=True)
     assert b"Please change your temporary password before continuing." in response.data
 
-    # After the change the rest of the site opens normally
     response = client.post(
         "/auth/change-password",
         data={"current_password": "Temp12345",
@@ -138,7 +126,6 @@ def test_admin_deactivates_and_reactivates_a_user(app):
         student = Student.query.filter_by(university_id="202400001").first()
         assert student.account_status == "deactivated"
 
-    # A deactivated account can't log in, and the data is still there
     client.get("/auth/logout")
     response = login(client, email="student1@zewailcity.edu.eg")
     assert b"Your account is deactivated." in response.data

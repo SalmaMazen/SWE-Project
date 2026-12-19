@@ -1,4 +1,3 @@
-"""Question bank models: Question and QuestionOption."""
 from app.extensions import db
 
 QUESTION_TYPES = ("mcq", "multi_select", "true_false", "matching")
@@ -25,17 +24,14 @@ class Question(db.Model):
                               order_by="QuestionOption.id")
 
     def is_editable(self):
-        """A question is editable until a student starts a quiz containing it."""
         return not self.locked
 
     def calculate_marks(self):
-        """1 mark per question, except matching: 1 mark per pair (FR-07)."""
         if self.type == "matching":
             return len([o for o in self.options if o.is_correct])
         return 1
 
     def duplicate(self):
-        """Return an unsaved copy (used when a question is locked)."""
         copy = Question(instructor_id=self.instructor_id,
                         question_text=self.question_text, type=self.type,
                         topic=self.topic, explanation=self.explanation,
@@ -54,6 +50,6 @@ class QuestionOption(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     question_id = db.Column(db.Integer, db.ForeignKey("questions.id"),
                             nullable=False, index=True)
-    option_text = db.Column(db.Text, nullable=False)   # choice, or left item (matching)
-    match_text = db.Column(db.Text, nullable=True)     # right item (matching only)
+    option_text = db.Column(db.Text, nullable=False)   
+    match_text = db.Column(db.Text, nullable=True)     
     is_correct = db.Column(db.Boolean, nullable=False, default=False)

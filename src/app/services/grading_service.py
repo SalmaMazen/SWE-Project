@@ -85,8 +85,6 @@ class GradingService:
 
     @staticmethod
     def _grade_true_false(selected, question):
-        #  - as True / False -> compare with the text of the correct option
-        #  - as an option id -> same as mcq
         if isinstance(selected, bool):
             correct = next(o for o in question.options if o.is_correct)
             return 1 if str(selected).lower() == correct.option_text.strip().lower() else 0

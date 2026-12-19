@@ -1,4 +1,3 @@
-
 from datetime import datetime, timezone
 import secrets
 import string
@@ -38,7 +37,6 @@ class Course(db.Model):
 
     @staticmethod
     def new_join_code():
-        """Generate a unique 8-character join code."""
         characters = string.ascii_uppercase + string.digits
 
         while True:
@@ -51,12 +49,10 @@ class Course(db.Model):
                 return code
 
     def generate_join_code(self):
-        """Generate and assign a new join code to this course."""
         self.join_code = Course.new_join_code()
         return self.join_code
 
     def assign_instructor(self, instructor):
-        """Assign an existing instructor to this course."""
         if isinstance(instructor, int):
             instructor = db.session.get(Instructor, instructor)
 
@@ -70,7 +66,6 @@ class Course(db.Model):
         return self
 
     def archive(self):
-        """Archive the course instead of deleting it."""
         self.is_archived = True
         return self
 

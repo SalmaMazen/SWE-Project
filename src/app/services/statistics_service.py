@@ -123,7 +123,6 @@ class StatisticsService:
                                            "correct": option.is_correct, "count": picks})
 
             elif question.type == "matching":
-                # % of students who got each pair right
                 for pair in GradingService._pairs(question):
                     right = sum(1 for a in answered
                                 if str(a.selected_answer.get(str(pair.id))) == str(pair.id))

@@ -29,7 +29,7 @@ class Attempt(db.Model):
     question_order = db.Column(db.JSON, nullable=False, default=list)
 
     answers = db.relationship(
-        "Answer", back_populates="attempt", cascade="all, delete-orphan" #deleting an attempt deletes its answers too (composition)
+        "Answer", back_populates="attempt", cascade="all, delete-orphan"
     )
 
     quiz = db.relationship("Quiz")        
@@ -60,7 +60,7 @@ class Attempt(db.Model):
         return min(started_at + timedelta(minutes=time_limit_minutes), closes_at)
 
     def __repr__(self):
-        return f"<Attempt {self.id} student={self.student_id} quiz={self.quiz_id} {self.status}>" # eg. <Attempt 3 student=5 quiz=2 in_progress>
+        return f"<Attempt {self.id} student={self.student_id} quiz={self.quiz_id} {self.status}>" 
 
     
 
@@ -86,7 +86,7 @@ class Answer(db.Model):
     saved_at = db.Column(db.DateTime, nullable=False, default=utc_now)  
 
     attempt = db.relationship("Attempt", back_populates="answers")
-    question = db.relationship("Question")   # Nancy's Question model
+    question = db.relationship("Question")   
 
     def is_answered(self):
         return self.selected_answer not in (None, [], {}, "")
