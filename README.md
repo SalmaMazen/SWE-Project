@@ -58,6 +58,20 @@ Then open **http://127.0.0.1:5000** in your browser.
 
 > On macOS/Linux, turn on the virtual environment with `source venv/bin/activate` instead.
 
+### Run with Docker
+
+Docker Desktop must be running. From the project folder:
+
+```powershell
+docker build -t quiz-system .
+docker run -p 5000:5000 -e SECRET_KEY=change-me quiz-system
+```
+
+Then open **http://127.0.0.1:5000**. The first time the container starts with an empty
+database, it loads the sample data automatically, so the test logins below work.
+The data is stored inside the container and is lost when the container is removed.
+Stop it with **Ctrl + C**.
+
 **Optional settings:** copy `deployment/.env.example` to the project folder, rename the copy
 to `.env` and change `SECRET_KEY`. Without a `.env` file the app uses safe defaults
 for local testing.
@@ -82,6 +96,10 @@ Run it again at any time to get a fresh database.
 ```powershell
 pytest
 ```
+
+The suite has 44 tests (unit and `test_client()` integration tests). GitHub Actions
+(`.github/workflows/ci.yml`) runs them on every push and pull request, then builds the
+Docker image and checks that the container answers.
 
 ## Documents
 - [Software Requirements Specification](docs/CSAI203_SRS_202400078.pdf)
