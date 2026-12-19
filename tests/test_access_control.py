@@ -1,12 +1,3 @@
-"""
-NFR-02 (passwords are stored as salted hashes) and NFR-03 (each page only
-opens for the role allowed to use it).
-
-In the Phase 4 report these two were only checked by hand. The evidence is
-here now, so it runs with the rest of the suite.
-Run every test from the SWE-Project folder with:
-    pytest
-"""
 import pytest
 
 from app import create_app
@@ -16,11 +7,9 @@ from config import TestConfig
 
 PASSWORD = "Password123"
 
-# Pages that belong to one role only
 INSTRUCTOR_PAGES = ["/questions/", "/stats/quiz/1"]
 ADMIN_PAGES = ["/admin/courses", "/admin/users", "/admin/users/new"]
 
-# Pages that need a login, whatever the role
 PROTECTED_PAGES = ["/dashboard/", "/courses/", "/auth/profile",
                    "/auth/change-password", "/admin/courses", "/admin/users",
                    "/questions/", "/stats/quiz/1"]
@@ -58,14 +47,10 @@ def login(client, email, password=PASSWORD):
                        follow_redirects=True)
 
 
-# NFR-02: no password is stored as plain text, and two users with the same
-# password get different hashes because every hash has its own salt.
-
 def test_passwords_are_stored_as_salted_hashes(app):
     client = app.test_client()
 
-    # Register two students through the real registration page, both with
-    # the same password
+
     for university_id, email in (("202400011", "one@zewailcity.edu.eg"),
                                  ("202400012", "two@zewailcity.edu.eg")):
         client.post("/auth/register",
@@ -83,20 +68,15 @@ def test_passwords_are_stored_as_salted_hashes(app):
 
         for student in (first, second):
             stored = student.password_hash
-            # The password itself never appears in the column
             assert PASSWORD not in stored
-            # Werkzeug writes the method and the salt before the hash
             assert stored.startswith("scrypt:") or stored.startswith("pbkdf2:")
 
-        # Same password, two different hashes
         assert first.password_hash != second.password_hash
 
-        # And the hashes still verify
         assert first.check_password(PASSWORD)
         assert not first.check_password("SomethingElse123")
 
 
-# NFR-03: a logged-in user with the wrong role gets 403 Forbidden.
 
 def test_student_gets_403_on_instructor_and_admin_pages(app):
     client = app.test_client()
@@ -105,7 +85,6 @@ def test_student_gets_403_on_instructor_and_admin_pages(app):
     for page in INSTRUCTOR_PAGES + ADMIN_PAGES:
         assert client.get(page).status_code == 403, page
 
-    # The pages that are meant for a student still open
     assert client.get("/courses/").status_code == 200
     assert client.get("/dashboard/").status_code == 200
 
@@ -129,8 +108,6 @@ def test_admin_gets_403_on_student_and_instructor_pages(app):
 
     assert client.get("/admin/users").status_code == 200
 
-
-# NFR-03: a visitor who is not logged in is sent to the login page.
 
 def test_logged_out_visitor_is_sent_to_the_login_page(app):
     client = app.test_client()

@@ -1,11 +1,3 @@
-"""
-FR-03: the profile page.
-
-A logged-in user can see their details, change their name and email, and
-change their password by giving the current one.
-Run every test from the SWE-Project folder with:
-    pytest
-"""
 import pytest
 
 from app import create_app
@@ -88,7 +80,6 @@ def test_edit_profile_rejects_an_email_that_belongs_to_someone_else(app):
     assert response.status_code == 200
     assert b"This email is already registered." in response.data
 
-    # The old email is still there, nothing was saved
     with app.app_context():
         student = Student.query.filter_by(university_id="202401291").first()
         assert student.email == "noureen@zewailcity.edu.eg"
@@ -134,7 +125,6 @@ def test_change_password_saves_the_new_password(app):
         assert student.check_password("NewPassword123")
         assert not student.check_password(PASSWORD)
 
-    # And the new password is the one that works at login now
     client.get("/auth/logout")
     response = login(client, password="NewPassword123")
     assert b"Invalid email or password." not in response.data

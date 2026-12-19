@@ -1,9 +1,3 @@
-"""
-CONTROLLER: admin pages (FR-05 courses, FR-04 users)
-Owner: Noureen
-Every route in this file starts with /admin
-"""
-
 from flask import (
     Blueprint,
     render_template,
@@ -22,7 +16,6 @@ from app.models.users import Admin, Instructor, Student
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
-# The three user tables, so one page can list and search all of them (FR-04)
 USER_MODELS = {
     "student": Student,
     "instructor": Instructor,
@@ -85,7 +78,7 @@ def reassign_course(course_id):
     elif instructor is None:
         flash("Please choose an instructor.", "error")
     else:
-        course.assign_instructor(instructor)   # quizzes stay with the course
+        course.assign_instructor(instructor)   
         db.session.commit()
         flash(f"{course.course_code} now belongs to {instructor.name}.", "success")
 
@@ -96,20 +89,14 @@ def reassign_course(course_id):
 @role_required("admin")
 def archive_course(course_id):
     course = db.get_or_404(Course, course_id)
-    course.archive()                            # nothing is deleted
+    course.archive()                            
     db.session.commit()
     flash(f"{course.course_code} was archived.", "success")
     return redirect(url_for("admin.list_courses"))
 
 
-# FR-04: helpers
 
 def _get_user(user_key):
-    """Find one user from a key like "instructor-3".
-
-    The key is the same id Flask-Login uses (see get_id() in models/users.py),
-    so the links in the users table point straight at the right table and row.
-    """
 
     try:
         user_type, actual_id = user_key.split("-", 1)
@@ -125,7 +112,6 @@ def _get_user(user_key):
 
 
 def _all_users(role="", search=""):
-    """Every user, filtered by role and searched by name or email."""
 
     models = [USER_MODELS[role]] if role in USER_MODELS else list(USER_MODELS.values())
     users = []
@@ -146,7 +132,6 @@ def _all_users(role="", search=""):
 
 
 def _email_taken(email, user=None):
-    """True when another account already uses this email."""
 
     for model in USER_MODELS.values():
         found = model.query.filter_by(email=email).first()
@@ -157,7 +142,6 @@ def _email_taken(email, user=None):
     return False
 
 
-# FR-04: The users page, with the role filter and the search box
 
 @admin_bp.route("/users")
 @role_required("admin")
@@ -173,7 +157,6 @@ def list_users():
     )
 
 
-# FR-04: Create an instructor with a temporary password
 
 @admin_bp.route("/users/new", methods=["GET", "POST"])
 @role_required("admin")
@@ -204,8 +187,6 @@ def create_instructor():
             )
 
         if not errors:
-            # must_change_password stays True, so the first login sends the
-            # instructor to the change-password page (FR-04)
             instructor = Instructor(
                 name=f["name"],
                 email=f["email"],
@@ -227,7 +208,6 @@ def create_instructor():
     return render_template("admin/user_form.html", errors=errors, f=f, editing=False)
 
 
-# FR-04: Edit a user's name, email or reset their password
 
 @admin_bp.route("/users/<user_key>/edit", methods=["GET", "POST"])
 @role_required("admin")
@@ -259,7 +239,6 @@ def edit_user(user_key):
             user.name = f["name"]
             user.email = f["email"]
 
-            # Optional: give the account a new temporary password
             if temporary_password:
                 user.set_password(temporary_password)
 
@@ -281,7 +260,6 @@ def edit_user(user_key):
     )
 
 
-# FR-04: Deactivate an account (the data is kept, the user just can't log in)
 
 @admin_bp.route("/users/<user_key>/deactivate", methods=["POST"])
 @role_required("admin")
@@ -305,7 +283,6 @@ def deactivate_user(user_key):
     return redirect(url_for("admin.list_users"))
 
 
-# FR-04: Reactivate an account
 
 @admin_bp.route("/users/<user_key>/reactivate", methods=["POST"])
 @role_required("admin")

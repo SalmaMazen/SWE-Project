@@ -1,9 +1,3 @@
-"""
-CONTROLLER: quiz builder and publishing
-Owner: Nancy
-Every route in this file starts with /quizzes
-Its views go in src/app/templates/quizzes/
-"""
 from app.models.course import Course
 from app.models.question import Question
 from app.models.quiz import Quiz, QuizQuestion
@@ -19,7 +13,7 @@ from app.models.attempt import Attempt
 
 quizzes_bp = Blueprint("quizzes", __name__, url_prefix="/quizzes")
 
-DT_FORMAT = "%Y-%m-%dT%H:%M"          # format of datetime-local
+DT_FORMAT = "%Y-%m-%dT%H:%M"          
 FEEDBACK_TIMINGS = ("immediate", "after_close")
 FEEDBACK_MODES = ("score_only", "correct_incorrect", "full")
 
@@ -49,7 +43,6 @@ def quiz_form_from_request(rf):
 
 
 def parse_dt(text, tz_offset=0):
-    """Parse a datetime-local value and convert it to naive UTC."""
     try:
         local = datetime.strptime(text, DT_FORMAT)
         return local + timedelta(minutes=int(tz_offset))
@@ -104,7 +97,6 @@ def apply_quiz_form(quiz, f):
     quiz.shuffle_options = f["shuffle_options"]
 
 def get_own_course(course_id):
-    """NFR-03: an instructor only sees their own courses."""
     course = db.session.get(Course, course_id)
     if course is None or course.instructor_id != current_user.id:
         abort(404)
@@ -120,12 +112,10 @@ def get_own_quiz(quiz_id):
 
 
 def renumber(quiz):
-    """Keep positions 1..n with no gaps."""
     for i, qq in enumerate(quiz.quiz_questions, start=1):
         qq.position = i
 
 def quiz_form_from_quiz(quiz):
-    """Fill form dict from an existing Quiz (for editing draft settings)."""
     f = blank_quiz_form()
     f.update(
         title=quiz.title,
@@ -208,7 +198,7 @@ def add_questions(quiz_id):
     added = 0
     for raw in request.form.getlist("question_id"):
         if not raw.isdigit() or int(raw) in existing:
-            continue                      # same question can't be added twice
+            continue                    
         question = db.session.get(Question, int(raw))
         if question is None or question.instructor_id != current_user.id:
             continue

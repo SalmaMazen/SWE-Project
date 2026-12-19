@@ -1,6 +1,3 @@
-
-
-
 {% extends "base.html" %}
 {% block title %}{{ 'Edit' if editing else 'New' }} Question{% endblock %}
 {% block content %}
@@ -38,7 +35,6 @@
     {% if errors.topic %}<span class="error">{{ errors.topic }}</span>{% endif %}
   </p>
 
-  {# --- multiple choice / multi-select --- #}
   <div id="sec-choice">
     <p>Options (tick the correct one{{ '' }}/ones):</p>
     {% for i in range(4) %}
@@ -51,7 +47,6 @@
     {% if errors.options %}<span class="error">{{ errors.options }}</span><br>{% endif %}
   </div>
 
-  {# --- true / false --- #}
   <div id="sec-tf">
     <p>Correct value:
       <label><input type="radio" name="tf" value="true" {{ 'checked' if f.tf == 'true' }}> True</label>
@@ -59,7 +54,6 @@
     </p>
   </div>
 
-  {# --- matching --- #}
   <div id="sec-matching">
     <p>Pairs (3 to 6): left item → right match</p>
     {% for i in range(6) %}

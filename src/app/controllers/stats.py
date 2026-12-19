@@ -34,7 +34,6 @@ def quiz_stats(quiz_id):
 @stats_bp.route("/attempt/<int:attempt_id>")
 @role_required("instructor")
 def attempt_detail(attempt_id):
-    """FR-20: clicking a student in the results table opens their attempt."""
     attempt = db.session.get(Attempt, attempt_id)
     if attempt is None or attempt.status == "in_progress":
         abort(404)

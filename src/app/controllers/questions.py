@@ -1,9 +1,3 @@
-"""
-CONTROLLER: question bank
-Owner: Nancy
-Every route in this file starts with /questions
-Its views go in src/app/templates/questions/
-"""
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, abort)
 
@@ -23,8 +17,6 @@ TYPES = ("mcq", "multi_select", "true_false", "matching")
 MAX_PAIRS, MIN_PAIRS, MAX_EXTRA = 6, 3, 2
 
 
-# ---------- form helpers (plain functions, easy to unit test) ----------
-
 def blank_form():
     return {"question_text": "", "type": "mcq", "topic": "",
             "difficulty": "easy", "explanation": "",
@@ -34,7 +26,6 @@ def blank_form():
 
 
 def form_from_request(rf):
-    """Read the submitted HTML form into a plain dict."""
     f = blank_form()
     f["question_text"] = rf.get("question_text", "").strip()
     f["topic"] = rf.get("topic", "").strip()
@@ -51,7 +42,6 @@ def form_from_request(rf):
 
 
 def form_from_question(q):
-    """Fill the form dict from a saved question (for editing)."""
     f = blank_form()
     f.update(question_text=q.question_text, type=q.type, topic=q.topic,
              difficulty=q.difficulty, explanation=q.explanation or "")
@@ -72,7 +62,6 @@ def form_from_question(q):
 
 
 def validate(f):
-    """Return a dict {field: error message}. Empty dict = valid (FR-07)."""
     errors = {}
     if not f["question_text"]:
         errors["question_text"] = "Question text is required."
@@ -95,7 +84,7 @@ def validate(f):
     elif f["type"] == "true_false":
         if f["tf"] not in ("true", "false"):
             errors["correct"] = "Choose the correct value (True or False)."
-    else:  # matching
+    else:  
         used = [i for i in range(MAX_PAIRS) if f["left"][i] or f["right"][i]]
         if any(not (f["left"][i] and f["right"][i]) for i in used):
             errors["pairs"] = "Every pair needs both a left and a right item."
@@ -105,7 +94,6 @@ def validate(f):
 
 
 def apply_form(q, f):
-    """Copy a validated form dict into a Question (replaces its options)."""
     q.question_text, q.type, q.topic = f["question_text"], f["type"], f["topic"]
     q.difficulty, q.explanation = f["difficulty"], f["explanation"] or None
     q.options.clear()
@@ -123,7 +111,7 @@ def apply_form(q, f):
                 q.options.append(QuestionOption(option_text=l, match_text=r,
                                                 is_correct=True))
         for extra in f["extra"]:
-            if extra:   # wrong answer on the right side, no left item
+            if extra:   
                 q.options.append(QuestionOption(option_text="", match_text=extra,
                                                 is_correct=False))
     q.marks = q.calculate_marks()
@@ -135,8 +123,6 @@ def get_own_question(question_id):
         abort(404)
     return q
 
-
-# ---------- routes ----------
 
 @questions_bp.route("/")
 @role_required("instructor")

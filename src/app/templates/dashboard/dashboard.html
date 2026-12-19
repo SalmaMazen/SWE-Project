@@ -15,7 +15,6 @@
       </span>
     </div>
     {% if item.attempt %}
-      {# Already started -> resume with the real time left (FR-16) #}
       <a class="btn dark" href="{{ url_for('attempts.show_attempt', attempt_id=item.attempt.id) }}">
         Resume ({{ item.attempt.remaining_seconds() // 60 }} min left)
       </a>

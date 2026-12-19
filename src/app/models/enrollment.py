@@ -16,7 +16,7 @@ class Enrollment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     student_id = db.Column(db.Integer, db.ForeignKey("students.id"), nullable=False)
     course_id = db.Column(db.Integer, db.ForeignKey("courses.id"), nullable=False)
-    status = db.Column(db.String(10), nullable=False, default="active")  # active / dropped
+    status = db.Column(db.String(10), nullable=False, default="active")  
     enrolled_at = db.Column(db.DateTime, default=utc_now, nullable=False)
     dropped_at = db.Column(db.DateTime, nullable=True)
 
@@ -27,12 +27,10 @@ class Enrollment(db.Model):
         return self.status == "active"
 
     def mark_dropped(self):
-        """Drop or removal: the row stays so past results are kept (FR-06)."""
         self.status = "dropped"
         self.dropped_at = utc_now()
 
     def reactivate(self):
-        """A student who dropped joins again."""
         self.status = "active"
         self.dropped_at = None
         self.enrolled_at = utc_now()

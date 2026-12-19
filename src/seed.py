@@ -105,7 +105,6 @@ def seed():
               opens=now + timedelta(days=1), closes=now + timedelta(days=3), minutes=10)
     make_quiz(course, "Quiz 4 (missed)", questions,
               opens=now - timedelta(days=3), closes=now - timedelta(days=1), minutes=10)
-    # --- Nancy's additional questions (brings total to 10 across all 4 types) & 2 quizzes ---
     q5 = make_question(instructor, "What is the worst-case time complexity of binary search?", "mcq", [
         ("O(n)", None, False), ("O(log n)", None, True), ("O(n log n)", None, False), ("O(1)", None, False)
     ], topic="Algorithms")

@@ -1,11 +1,3 @@
-
-"""
-CONTROLLER: register, login, logout, profile
-Owner: Noureen
-Every route in this file starts with /auth
-Its views go in src/app/templates/auth/
-"""
-
 import re
 from datetime import timedelta
 
@@ -29,12 +21,10 @@ from app.extensions import db
 from app.models.users import Admin, Instructor, Student
 
 
-# Create the authentication Blueprint
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 
 def _find_user(email):
-    """Look for the email in the three user tables."""
 
     for model in (Student, Instructor, Admin):
         user = model.query.filter_by(email=email).first()
@@ -46,7 +36,6 @@ def _find_user(email):
 
 
 def _email_exists(email):
-    """Check if an email is already registered by any user."""
 
     return (
         Admin.query.filter_by(email=email).first()
@@ -63,20 +52,16 @@ def _home_for(user):
     return url_for("courses.my_courses")
 
 
-# FR-01: Student Registration
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
 
-    # If the user is already logged in, redirect them
     if current_user.is_authenticated:
         return redirect(_home_for(current_user))
 
-    # Display the registration form
     if request.method == "GET":
         return render_template("auth/register.html", errors={})
 
-    # Get data from the form
     name = request.form.get("full_name", "").strip()
     university_id = request.form.get("university_id", "").strip()
     email = request.form.get("email", "").strip().lower()
@@ -85,18 +70,15 @@ def register():
 
     errors = {}
 
-    # Validate full name
     if not name:
         errors["full_name"] = "Please enter your full name."
 
-    # Validate university ID
     if not university_id:
         errors["university_id"] = "Please enter your university ID."
 
     elif Student.query.filter_by(university_id=university_id).first():
         errors["university_id"] = "This university ID is already registered."
 
-    # Validate email
     if not email:
         errors["email"] = "Please enter your university email."
 
@@ -106,7 +88,6 @@ def register():
     elif _email_exists(email):
         errors["email"] = "This email is already registered."
 
-    # Validate password
     if not password:
         errors["password"] = "Please enter a password."
 
@@ -120,14 +101,12 @@ def register():
             "and contain both letters and numbers."
         )
 
-    # Validate confirm password
     if not confirm_password:
         errors["confirm_password"] = "Please confirm your password."
 
     elif password != confirm_password:
         errors["confirm_password"] = "Passwords do not match."
 
-    # If there are errors, show them beside their fields
     if errors:
         return render_template(
             "auth/register.html",
@@ -137,14 +116,12 @@ def register():
             email=email,
         )
 
-    # Create the new student
     new_student = Student(
         name=name,
         university_id=university_id,
         email=email,
     )
 
-    # Store the hashed password, not the original password
     new_student.set_password(password)
 
     db.session.add(new_student)
@@ -158,12 +135,9 @@ def register():
     return redirect(url_for("auth.login"))
 
 
-# FR-02: Login
-
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
 
-    # If the user is already logged in, redirect them
     if current_user.is_authenticated:
         return redirect(_home_for(current_user))
 
@@ -175,27 +149,21 @@ def login():
         password = request.form.get("password", "")
         remember = request.form.get("remember") == "on"
 
-        # Find the user
         user = _find_user(email)
 
-        # Check credentials
         if user is None or not user.check_password(password):
             error = "Invalid email or password."
 
-        # Check whether the account is active
         elif not user.is_active:
             error = "Your account is deactivated. Please contact the admin."
 
         else:
-            # Log in the user and optionally remember them for 14 days
             login_user(
                 user,
                 remember=remember,
                 duration=timedelta(days=14),
             )
 
-            # An instructor created by the admin still has the temporary
-            # password, so the first thing they see is the change page (FR-04)
             if getattr(user, "must_change_password", False):
                 flash(
                     "Your account was created with a temporary password. "
@@ -209,13 +177,11 @@ def login():
     return render_template("auth/login.html", error=error)
 
 
-# FR-02: Logout
 
 @auth_bp.route("/logout")
 @login_required
 def logout():
 
-    # End the login session and clear the remember cookie
     logout_user()
 
     flash("You have been logged out successfully.", "success")
@@ -223,20 +189,16 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
-# FR-04: The temporary password must be changed before anything else
 
 @auth_bp.before_app_request
 def force_password_change():
 
-    # Only instructors have this flag; students and admins don't
     if not current_user.is_authenticated:
         return None
 
     if not getattr(current_user, "must_change_password", False):
         return None
 
-    # The change page itself, logging out and the CSS/JS files stay open,
-    # otherwise the user would be stuck in a redirect loop
     open_pages = {
         "auth.change_password",
         "auth.logout",
@@ -250,7 +212,6 @@ def force_password_change():
     return redirect(url_for("auth.change_password"))
 
 
-# FR-03: View the profile
 
 @auth_bp.route("/profile")
 @login_required
@@ -264,7 +225,6 @@ def profile():
     )
 
 
-# FR-03: Edit the name and the email
 
 @auth_bp.route("/profile/edit", methods=["POST"])
 @login_required
@@ -285,13 +245,11 @@ def edit_profile():
         errors["email"] = "Please enter a valid email address."
 
     else:
-        # The new email must not belong to anybody else (FR-03)
         other = _email_exists(email)
 
         if other is not None and other.get_id() != current_user.get_id():
             errors["email"] = "This email is already registered."
 
-    # Show the same page again with the errors beside their fields
     if errors:
         return render_template(
             "auth/profile.html",
@@ -308,8 +266,6 @@ def edit_profile():
 
     return redirect(url_for("auth.profile"))
 
-
-# FR-03: Change the password (the current password is required)
 
 @auth_bp.route("/change-password", methods=["GET", "POST"])
 @login_required
@@ -351,7 +307,6 @@ def change_password():
         if not errors:
             current_user.set_password(new_password)
 
-            # A temporary password is no longer temporary once it is changed
             if hasattr(current_user, "must_change_password"):
                 current_user.must_change_password = False
 
@@ -364,13 +319,10 @@ def change_password():
     return render_template("auth/change_password.html", errors=errors)
 
 
-# FR-02: Prevent cached pages after logout
 
 @auth_bp.after_app_request
 def no_cache_for_logged_in_pages(response):
 
-    # Prevent the browser from showing old protected pages
-    # when the user presses the back button after logout.
     if current_user.is_authenticated:
         response.headers["Cache-Control"] = "no-store"
 

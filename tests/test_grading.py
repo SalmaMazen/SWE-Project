@@ -26,9 +26,9 @@ def test_unanswered_gets_0():
 def test_multi_select_needs_exact_match():
     question = Fake(type="multi_select",
                     options=[option(1, True), option(2, True), option(3), option(4)])
-    assert GradingService.grade_answer(answer([2, 1]), question) == 1     # exact, any order
-    assert GradingService.grade_answer(answer([1]), question) == 0        # partly correct
-    assert GradingService.grade_answer(answer([1, 2, 3]), question) == 0  # one extra wrong
+    assert GradingService.grade_answer(answer([2, 1]), question) == 1    
+    assert GradingService.grade_answer(answer([1]), question) == 0        
+    assert GradingService.grade_answer(answer([1, 2, 3]), question) == 0  
 
 
 def test_true_false_as_option_id_or_bool():
@@ -44,7 +44,7 @@ def test_matching_gives_1_mark_per_correct_pair():
         option(1, text="INNER JOIN", match="only matching rows"),
         option(2, text="LEFT JOIN", match="all rows from the left table"),
         option(3, text="FULL JOIN", match="all rows from both tables"),
-        option(4, match="extra wrong answer"),   # right side only, not a pair
+        option(4, match="extra wrong answer"),   
     ])
     assert GradingService.max_marks(question) == 3
     assert GradingService.grade_answer(answer({"1": 1, "2": 2, "3": 4}), question) == 2

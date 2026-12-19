@@ -16,13 +16,11 @@ class Quiz(db.Model):
     opening_time = db.Column(db.DateTime, nullable=False)
     closing_time = db.Column(db.DateTime, nullable=False)
     passing_percentage = db.Column(db.Float, nullable=False, default=50.0)
-    # 'immediate' or 'after_close'
     feedback_timing = db.Column(db.String(30), nullable=False, default="immediate")
-    # 'score_only', 'correct_incorrect' or 'full'
     feedback_mode = db.Column(db.String(30), nullable=False, default="score_only")
     shuffle_questions = db.Column(db.Boolean, nullable=False, default=False)
     shuffle_options = db.Column(db.Boolean, nullable=False, default=False)
-    status = db.Column(db.String(20), nullable=False, default="draft")  # draft / published
+    status = db.Column(db.String(20), nullable=False, default="draft")  
 
     quiz_questions = db.relationship("QuizQuestion", backref="quiz",
                                      cascade="all, delete-orphan",
@@ -37,7 +35,6 @@ class Quiz(db.Model):
         return total
 
     def can_publish(self):
-        """FR-13: at least one question and valid dates."""
         return bool(self.quiz_questions) and self.closing_time > self.opening_time
 
     def is_open(self, now):

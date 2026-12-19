@@ -1,9 +1,3 @@
-"""
-CONTROLLER: courses, join/drop, enrolled students (FR-05, FR-06)
-Owner: Noureen
-Every route in this file starts with /courses
-"""
-
 from flask import (
     Blueprint,
     render_template,
@@ -25,7 +19,6 @@ courses_bp = Blueprint("courses", __name__, url_prefix="/courses")
 
 
 def _in_progress_attempt(student_id, course_id):
-    """An attempt the student started but did not submit, in this course."""
     return (
         Attempt.query.join(Quiz, Attempt.quiz_id == Quiz.id)
         .filter(
@@ -38,7 +31,6 @@ def _in_progress_attempt(student_id, course_id):
 
 
 def _own_course(course_id):
-    """The course, only if it is assigned to the logged-in instructor."""
     course = db.session.get(Course, course_id)
     if course is None or course.is_archived:
         abort(404)
@@ -70,7 +62,6 @@ def my_courses():
     return render_template("courses/my_courses.html", courses=courses)
 
 
-# FR-06: join a course with its join code
 @courses_bp.route("/join", methods=["POST"])
 @role_required("student")
 def join_course():
@@ -90,7 +81,7 @@ def join_course():
     if enrollment and enrollment.is_active():
         flash(f"You are already enrolled in {course.title}.", "error")
     elif enrollment:
-        enrollment.reactivate()          # the student dropped before
+        enrollment.reactivate()          
         db.session.commit()
         flash(f"You joined {course.title}.", "success")
     else:
@@ -101,7 +92,6 @@ def join_course():
     return redirect(url_for("courses.my_courses"))
 
 
-# FR-06: drop a course (past results are kept)
 @courses_bp.route("/<int:course_id>/drop", methods=["POST"])
 @role_required("student")
 def drop_course(course_id):
@@ -121,7 +111,6 @@ def drop_course(course_id):
     return redirect(url_for("courses.my_courses"))
 
 
-# FR-06: the instructor generates a new join code (the old one stops working)
 @courses_bp.route("/<int:course_id>/regenerate-code", methods=["POST"])
 @role_required("instructor")
 def regenerate_join_code(course_id):
@@ -132,7 +121,6 @@ def regenerate_join_code(course_id):
     return redirect(url_for("courses.my_courses"))
 
 
-# FR-06: the instructor views the enrolled students
 @courses_bp.route("/<int:course_id>/students")
 @role_required("instructor")
 def list_students(course_id):
@@ -147,7 +135,6 @@ def list_students(course_id):
     )
 
 
-# FR-06: the instructor removes a student
 @courses_bp.route("/<int:course_id>/students/<int:student_id>/remove", methods=["POST"])
 @role_required("instructor")
 def remove_student(course_id, student_id):
